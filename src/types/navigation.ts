@@ -1,0 +1,18 @@
+export type RootStackParamList = {
+  DemoLogin: undefined;
+  MainTabs: undefined;
+  MessageDetail: { messageId: string };
+  NewCase: undefined;
+  CaseDetail: { caseId: string };
+  LaundryRules: undefined;
+  MyBookings: undefined;
+  InfoPages: undefined;
+};
+
+export type MainTabParamList = {
+  Hem: undefined;
+  Tvattstuga: undefined;
+  Arenden: undefined;
+  Meddelanden: undefined;
+  Profil: undefined;
+};
