@@ -1,15 +1,13 @@
-import { create } from 'zustand';
+import { create, StoreApi } from 'zustand';
 
-import { BOOKING_RULES, TIME_BLOCKS } from '@/constants/bookingRules';
-import { DEFAULT_TENANT_ID } from '@/constants/appConfig';
-import { mockBookings } from '@/mocks/bookings';
-import { mockCases } from '@/mocks/cases';
+import { TIME_BLOCKS } from '@/constants/bookingRules';
 import { BookingValidationResult, LaundryBooking } from '@/types/laundry';
 import { CreateCaseInput, CaseItem } from '@/types/case';
 import { InfoPage, Message } from '@/types/message';
 import { UserProfile } from '@/types/profile';
-import { getDateKeysAhead, parseDateKey, toDateKey } from '@/utils/date';
+import { parseDateKey, toDateKey } from '@/utils/date';
 
+import { authService } from '@/services/authService';
 import { caseService } from '@/services/caseService';
 import { laundryService } from '@/services/laundryService';
 import { messageService } from '@/services/messageService';
@@ -18,7 +16,7 @@ import { profileService } from '@/services/profileService';
 interface AppState {
   initialized: boolean;
   loading: boolean;
-  tenantId: string;
+  authChecked: boolean;
   activeProfileId: string | null;
   profiles: UserProfile[];
   bookings: LaundryBooking[];
@@ -27,37 +25,78 @@ interface AppState {
   infoPages: InfoPage[];
   selectedLaundryDate: string;
   lastToast?: string;
+
   getActiveProfile: () => UserProfile | undefined;
-  initializeDemo: () => Promise<void>;
-  signIn: (profileId: string) => void;
-  signOut: () => void;
+  initialize: () => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
   setSelectedLaundryDate: (dateKey: string) => void;
   clearToast: () => void;
   getBookingValidation: (dateKey: string, timeBlockId: string) => BookingValidationResult;
   bookLaundry: (dateKey: string, timeBlockId: string) => Promise<{ ok: boolean; reason?: string }>;
-  cancelLaundry: (bookingId: string) => void;
+  cancelLaundry: (bookingId: string) => Promise<void>;
   createCase: (input: CreateCaseInput) => Promise<string | undefined>;
-  escalateCase: (caseId: string) => void;
+  escalateCase: (caseId: string) => Promise<void>;
   markMessageAsRead: (messageId: string) => void;
-  toggleLaundryReminder: () => void;
+  toggleLaundryReminder: () => Promise<void>;
 }
 
-const byDateAndSlot = (left: LaundryBooking, right: LaundryBooking): number => {
-  const dayComparison = parseDateKey(left.dateKey).getTime() - parseDateKey(right.dateKey).getTime();
-  if (dayComparison != 0) {
-    return dayComparison;
-  }
-
-  const leftIndex = TIME_BLOCKS.findIndex((slot) => slot.id == left.timeBlockId);
-  const rightIndex = TIME_BLOCKS.findIndex((slot) => slot.id == right.timeBlockId);
-
-  return leftIndex - rightIndex;
+const byDateAndSlot = (a: LaundryBooking, b: LaundryBooking): number => {
+  const dayDiff = parseDateKey(a.dateKey).getTime() - parseDateKey(b.dateKey).getTime();
+  if (dayDiff !== 0) return dayDiff;
+  return (
+    TIME_BLOCKS.findIndex((s) => s.id === a.timeBlockId) -
+    TIME_BLOCKS.findIndex((s) => s.id === b.timeBlockId)
+  );
 };
+
+// Extracted so both initialize() and signIn() can call it without it being
+// part of the public AppState interface.
+async function loadUserData(set: StoreApi<AppState>['setState']): Promise<void> {
+  try {
+    console.log('[load] 1 – hämtar profil...');
+    const profile = await profileService.getActiveProfile();
+    console.log('[load] 2 – profil OK:', profile.email);
+    const tenantId = profile.tenantId;
+
+    console.log('[load] 3 – hämtar bokningar...');
+    const bookings = await laundryService.listBookings(tenantId);
+    console.log('[load] 4 – bokningar OK:', bookings.length);
+
+    console.log('[load] 5 – hämtar ärenden...');
+    const cases = await caseService.listCases(tenantId);
+    console.log('[load] 6 – ärenden OK:', cases.length);
+
+    console.log('[load] 7 – hämtar meddelanden...');
+    const messages = await messageService.listMessages(tenantId);
+    console.log('[load] 8 – meddelanden OK:', messages.length);
+
+    console.log('[load] 9 – hämtar infosidor...');
+    const infoPages = await messageService.listInfoPages(tenantId);
+    console.log('[load] 10 – infosidor OK:', infoPages.length);
+
+    set({
+      profiles: [profile],
+      activeProfileId: profile.id,
+      bookings: [...bookings].sort(byDateAndSlot),
+      cases,
+      messages,
+      infoPages,
+      initialized: true,
+      loading: false,
+      authChecked: true,
+    });
+    console.log('[load] 11 – klar, app öppnas');
+  } catch (e) {
+    console.warn('[load] FEL:', e);
+    set({ initialized: true, loading: false, authChecked: true });
+  }
+}
 
 export const useAppStore = create<AppState>((set, get) => ({
   initialized: false,
   loading: false,
-  tenantId: DEFAULT_TENANT_ID,
+  authChecked: false,
   activeProfileId: null,
   profiles: [],
   bookings: [],
@@ -68,45 +107,70 @@ export const useAppStore = create<AppState>((set, get) => ({
   lastToast: undefined,
 
   getActiveProfile: () => {
-    const state = get();
-    return state.profiles.find((profile) => profile.id == state.activeProfileId);
+    const { profiles, activeProfileId } = get();
+    return profiles.find((p) => p.id === activeProfileId);
   },
 
-  async initializeDemo() {
-    if (get().initialized) {
-      return;
-    }
-
+  // ── Called once on app start ──────────────────────────────────────────────
+  async initialize() {
     set({ loading: true });
 
-    const tenantId = get().tenantId;
+    authService.onAuthStateChange((hasSession) => {
+      if (!hasSession) {
+        set({
+          activeProfileId: null,
+          profiles: [],
+          bookings: [],
+          cases: [],
+          messages: [],
+          infoPages: [],
+          initialized: true,
+          loading: false,
+        });
+      }
+    });
 
-    const [profiles, messages, infoPages] = await Promise.all([
-      profileService.listProfilesByTenant(tenantId),
-      messageService.listMessages(tenantId),
-      messageService.listInfoPages()
-    ]);
+    try {
+      const session = await authService.getSession();
+      if (!session) {
+        set({ initialized: true, loading: false, authChecked: true });
+        return;
+      }
+      await loadUserData(set);
+    } catch (e) {
+      console.warn('initialize error:', e);
+      set({ initialized: true, loading: false, authChecked: true });
+    }
+  },
 
+  // ── Auth ─────────────────────────────────────────────────────────────────
+  async signIn(email, password) {
+    set({ loading: true });
+    try {
+      await authService.signIn(email, password);
+      await loadUserData(set);
+    } catch (e) {
+      set({ loading: false });
+      throw e; // re-throw so LoginScreen can show the error
+    }
+  },
+
+  async signOut() {
+    await authService.signOut();
     set({
+      activeProfileId: null,
+      profiles: [],
+      bookings: [],
+      cases: [],
+      messages: [],
+      infoPages: [],
       initialized: true,
       loading: false,
-      profiles,
-      messages,
-      infoPages,
-      bookings: mockBookings,
-      cases: mockCases,
-      selectedLaundryDate: getDateKeysAhead(BOOKING_RULES.maxBookableDaysAhead)[0]
+      lastToast: undefined,
     });
   },
 
-  signIn(profileId) {
-    set({ activeProfileId: profileId });
-  },
-
-  signOut() {
-    set({ activeProfileId: null, lastToast: undefined });
-  },
-
+  // ── UI helpers ────────────────────────────────────────────────────────────
   setSelectedLaundryDate(dateKey) {
     set({ selectedLaundryDate: dateKey });
   },
@@ -115,116 +179,123 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ lastToast: undefined });
   },
 
+  // ── Laundry ───────────────────────────────────────────────────────────────
   getBookingValidation(dateKey, timeBlockId) {
     const profile = get().getActiveProfile();
-    if (!profile) {
-      return { ok: false, reason: 'Ingen aktiv profil vald.' };
-    }
+    if (!profile) return { ok: false, reason: 'Ingen aktiv profil.' };
 
     return laundryService.validateBooking({
       bookings: get().bookings,
       dateKey,
       timeBlockId,
-      profile
+      profile,
     });
   },
 
   async bookLaundry(dateKey, timeBlockId) {
     const profile = get().getActiveProfile();
-    if (!profile) {
-      return { ok: false, reason: 'Du måste vara inloggad.' };
-    }
+    if (!profile) return { ok: false, reason: 'Du måste vara inloggad.' };
 
     const validation = get().getBookingValidation(dateKey, timeBlockId);
-    if (!validation.ok) {
-      return validation;
+    if (!validation.ok) return validation;
+
+    try {
+      const booking = await laundryService.createBooking({ dateKey, timeBlockId, profile });
+      set((state) => ({
+        bookings: [...state.bookings, booking].sort(byDateAndSlot),
+        lastToast: 'Bokning skapad. Påminnelse skickas innan passet.',
+      }));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : 'Bokning misslyckades.' };
     }
-
-    const booking = laundryService.createBooking({
-      dateKey,
-      timeBlockId,
-      profile
-    });
-
-    set((state) => ({
-      bookings: [...state.bookings, booking].sort(byDateAndSlot),
-      lastToast: 'Bokning skapad. Påminnelse skickas innan passet.'
-    }));
-
-    return { ok: true };
   },
 
-  cancelLaundry(bookingId) {
+  async cancelLaundry(bookingId) {
     const profile = get().getActiveProfile();
-    if (!profile) {
-      return;
-    }
+    if (!profile) return;
 
-    set((state) => ({
-      bookings: laundryService.cancelBooking(state.bookings, bookingId, profile.id),
-      lastToast: 'Bokning avbokad.'
-    }));
+    try {
+      const updated = await laundryService.cancelBooking(get().bookings, bookingId, profile.id);
+      set({ bookings: updated, lastToast: 'Bokning avbokad.' });
+    } catch (e) {
+      console.warn('cancelLaundry error:', e);
+    }
   },
 
+  // ── Cases ─────────────────────────────────────────────────────────────────
   async createCase(input) {
     const profile = get().getActiveProfile();
-    if (!profile) {
+    if (!profile) return undefined;
+
+    try {
+      const created = await caseService.createCase(input, profile);
+      set((state) => ({
+        cases: [created, ...state.cases],
+        lastToast: created.aiResponse
+          ? 'Ärende skapat med direkt AI-svar.'
+          : 'Ärende skapat och skickat vidare.',
+      }));
+      return created.id;
+    } catch (e) {
+      console.warn('createCase error:', e);
       return undefined;
     }
-
-    const createdCase = caseService.createCase(input, profile);
-
-    set((state) => ({
-      cases: [createdCase, ...state.cases],
-      lastToast: createdCase.aiResponse
-        ? 'Ärende skapat med direkt AI-svar.'
-        : 'Ärende skapat och skickat vidare.'
-    }));
-
-    return createdCase.id;
   },
 
-  escalateCase(caseId) {
-    set((state) => ({
-      cases: state.cases.map((item) =>
-        item.id == caseId && !item.escalatedToHuman ? caseService.escalateToHuman(item) : item
-      ),
-      lastToast: 'Ärendet har eskalerats till mänsklig hantering.'
-    }));
+  async escalateCase(caseId) {
+    const caseItem = get().cases.find((c) => c.id === caseId);
+    if (!caseItem || caseItem.escalatedToHuman) return;
+
+    try {
+      const updated = await caseService.escalateCase(caseId, caseItem);
+      set((state) => ({
+        cases: state.cases.map((c) => (c.id === caseId ? updated : c)),
+        lastToast: 'Ärendet har eskalerats till mänsklig hantering.',
+      }));
+    } catch (e) {
+      console.warn('escalateCase error:', e);
+    }
   },
 
+  // ── Messages ──────────────────────────────────────────────────────────────
   markMessageAsRead(messageId) {
     const profile = get().getActiveProfile();
-    if (!profile) {
-      return;
-    }
+    if (!profile) return;
 
-    set((state) => ({
-      messages: messageService.markAsRead(state.messages, profile.id, messageId)
-    }));
+    const updated = messageService.markAsRead(get().messages, profile.id, messageId);
+    set({ messages: updated });
   },
 
-  toggleLaundryReminder() {
+  // ── Profile settings ──────────────────────────────────────────────────────
+  async toggleLaundryReminder() {
     const profile = get().getActiveProfile();
-    if (!profile) {
-      return;
+    if (!profile) return;
+
+    const newValue = !profile.notificationSettings.laundryReminderEnabled;
+
+    try {
+      await profileService.updateNotificationSettings(profile.id, {
+        laundryReminderEnabled: newValue,
+        messageAlertEnabled: profile.notificationSettings.messageAlertEnabled,
+      });
+
+      set((state) => ({
+        profiles: state.profiles.map((p) =>
+          p.id !== profile.id
+            ? p
+            : {
+                ...p,
+                notificationSettings: {
+                  ...p.notificationSettings,
+                  laundryReminderEnabled: newValue,
+                },
+              }
+        ),
+        lastToast: 'Notisinställningar uppdaterade.',
+      }));
+    } catch (e) {
+      console.warn('toggleLaundryReminder error:', e);
     }
-
-    set((state) => ({
-      profiles: state.profiles.map((item) => {
-        if (item.id != profile.id) {
-          return item;
-        }
-
-        return {
-          ...item,
-          notificationSettings: {
-            ...item.notificationSettings,
-            laundryReminderEnabled: !item.notificationSettings.laundryReminderEnabled
-          }
-        };
-      }),
-      lastToast: 'Notisinställningar uppdaterade.'
-    }));
-  }
+  },
 }));

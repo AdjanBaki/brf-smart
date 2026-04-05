@@ -4,7 +4,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { colors } from '@/constants/theme';
-import { DemoLoginScreen } from '@/screens/auth/DemoLoginScreen';
+import { LoginScreen } from '@/screens/auth/LoginScreen';
 import { CaseDetailScreen } from '@/screens/cases/CaseDetailScreen';
 import { NewCaseScreen } from '@/screens/cases/NewCaseScreen';
 import { LaundryRulesScreen } from '@/screens/laundry/LaundryRulesScreen';
@@ -27,32 +27,28 @@ const navTheme = {
     card: colors.surface,
     border: colors.border,
     text: colors.textPrimary,
-    notification: colors.danger
-  }
+    notification: colors.danger,
+  },
 };
 
-const LoadingScreen = () => {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, gap: 12 }}>
-      <ActivityIndicator color={colors.primary} size='large' />
-      <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Laddar BRF Smart...</Text>
-    </View>
-  );
-};
+const LoadingScreen = () => (
+  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, gap: 12 }}>
+    <ActivityIndicator color={colors.primary} size="large" />
+    <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Laddar BRF Smart...</Text>
+  </View>
+);
 
 export const AppNavigator = () => {
-  const initialized = useAppStore((state) => state.initialized);
-  const loading = useAppStore((state) => state.loading);
-  const activeProfileId = useAppStore((state) => state.activeProfileId);
-  const initializeDemo = useAppStore((state) => state.initializeDemo);
+  const initialized = useAppStore((s) => s.initialized);
+  const loading = useAppStore((s) => s.loading);
+  const activeProfileId = useAppStore((s) => s.activeProfileId);
+  const initialize = useAppStore((s) => s.initialize);
 
   useEffect(() => {
-    void initializeDemo();
-  }, [initializeDemo]);
+    void initialize();
+  }, [initialize]);
 
-  if (!initialized || loading) {
-    return <LoadingScreen />;
-  }
+  if (!initialized || loading) return <LoadingScreen />;
 
   return (
     <NavigationContainer theme={navTheme}>
@@ -60,20 +56,20 @@ export const AppNavigator = () => {
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.textPrimary,
-          contentStyle: { backgroundColor: colors.background }
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         {!activeProfileId ? (
-          <Stack.Screen name='DemoLogin' component={DemoLoginScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="DemoLogin" component={LoginScreen} options={{ headerShown: false }} />
         ) : (
           <>
-            <Stack.Screen name='MainTabs' component={MainTabsNavigator} options={{ headerShown: false }} />
-            <Stack.Screen name='MessageDetail' component={MessageDetailScreen} options={{ title: 'Meddelande' }} />
-            <Stack.Screen name='NewCase' component={NewCaseScreen} options={{ title: 'Nytt ärende' }} />
-            <Stack.Screen name='CaseDetail' component={CaseDetailScreen} options={{ title: 'Ärendedetalj' }} />
-            <Stack.Screen name='LaundryRules' component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />
-            <Stack.Screen name='MyBookings' component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />
-            <Stack.Screen name='InfoPages' component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
+            <Stack.Screen name="MainTabs" component={MainTabsNavigator} options={{ headerShown: false }} />
+            <Stack.Screen name="MessageDetail" component={MessageDetailScreen} options={{ title: 'Meddelande' }} />
+            <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'Nytt ärende' }} />
+            <Stack.Screen name="CaseDetail" component={CaseDetailScreen} options={{ title: 'Ärendedetalj' }} />
+            <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />
+            <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />
+            <Stack.Screen name="InfoPages" component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
           </>
         )}
       </Stack.Navigator>

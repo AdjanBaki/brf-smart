@@ -1,32 +1,79 @@
-import { mockInfoPages, mockMessages } from '@/mocks/messages';
-import { InfoPage, Message } from '@/types/message';
+import { InfoPage, Message, MessageType } from '@/types/message';
+import { supabase } from './supabase';
 
-import { clone, withLatency } from './fakeApi';
+interface DbMessage {
+  id: string;
+  association_id: string;
+  type: string;
+  title: string;
+  content: string;
+  sender: string | null;
+  target_staircase: string | null;
+  published_at: string;
+  message_reads: { user_id: string }[];
+}
+
+interface DbInfoPage {
+  id: string;
+  title: string;
+  content: string;
+  sort_order: number;
+}
+
+function toMessage(row: DbMessage): Message {
+  return {
+    id: row.id,
+    tenantId: row.association_id,
+    targetStaircase: row.target_staircase ?? 'A',
+    type: row.type as MessageType,
+    title: row.title,
+    body: row.content,
+    sender: row.sender ?? 'BRF',
+    sentAt: row.published_at,
+    readByProfileIds: row.message_reads.map((r) => r.user_id),
+  };
+}
 
 export const messageService = {
   async listMessages(tenantId: string): Promise<Message[]> {
-    const filtered = mockMessages.filter((message) => message.tenantId == tenantId);
-    return withLatency(clone(filtered));
+    const { data, error } = await supabase
+      .from('messages')
+      .select('*, message_reads(user_id)')
+      .eq('association_id', tenantId)
+      .order('published_at', { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return (data as DbMessage[]).map(toMessage);
   },
 
-  async listInfoPages(): Promise<InfoPage[]> {
-    return withLatency(clone(mockInfoPages), 180);
+  async listInfoPages(tenantId: string): Promise<InfoPage[]> {
+    const { data, error } = await supabase
+      .from('info_pages')
+      .select('id, title, content, sort_order')
+      .eq('association_id', tenantId)
+      .order('sort_order', { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return (data as DbInfoPage[]).map((row) => ({
+      id: row.id,
+      title: row.title,
+      content: row.content,
+    }));
   },
 
+  // Optimistic local update – also writes to DB
   markAsRead(messages: Message[], profileId: string, messageId: string): Message[] {
-    return messages.map((message) => {
-      if (message.id != messageId) {
-        return message;
-      }
+    // Fire-and-forget upsert to DB (no await – keep UI instant)
+    supabase
+      .from('message_reads')
+      .upsert({ message_id: messageId, user_id: profileId })
+      .then(({ error }: { error: { message: string } | null }) => {
+        if (error) console.warn('markAsRead DB error:', error.message);
+      });
 
-      if (message.readByProfileIds.includes(profileId)) {
-        return message;
-      }
-
-      return {
-        ...message,
-        readByProfileIds: [...message.readByProfileIds, profileId]
-      };
+    return messages.map((msg) => {
+      if (msg.id !== messageId || msg.readByProfileIds.includes(profileId)) return msg;
+      return { ...msg, readByProfileIds: [...msg.readByProfileIds, profileId] };
     });
-  }
+  },
 };
