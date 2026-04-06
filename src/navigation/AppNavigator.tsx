@@ -11,6 +11,7 @@ import { LaundryRulesScreen } from '@/screens/laundry/LaundryRulesScreen';
 import { MyBookingsScreen } from '@/screens/laundry/MyBookingsScreen';
 import { InfoPagesScreen } from '@/screens/messages/InfoPagesScreen';
 import { MessageDetailScreen } from '@/screens/messages/MessageDetailScreen';
+import { NewMessageScreen } from '@/screens/messages/NewMessageScreen';
 import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
 
@@ -70,6 +71,7 @@ export const AppNavigator = () => {
             <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />
             <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />
             <Stack.Screen name="InfoPages" component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
+            <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'Nytt meddelande' }} />
           </>
         )}
       </Stack.Navigator>

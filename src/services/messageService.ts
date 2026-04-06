@@ -61,6 +61,31 @@ export const messageService = {
     }));
   },
 
+  async sendMessage(tenantId: string, input: {
+    type: MessageType;
+    title: string;
+    content: string;
+    sender: string;
+    targetStaircase: string;
+  }): Promise<Message> {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert({
+        association_id: tenantId,
+        type: input.type,
+        title: input.title,
+        content: input.content,
+        sender: input.sender,
+        target_staircase: input.targetStaircase,
+        published_at: new Date().toISOString(),
+      })
+      .select('*, message_reads(user_id)')
+      .single();
+
+    if (error) throw new Error(error.message);
+    return toMessage(data as DbMessage);
+  },
+
   // Optimistic local update – also writes to DB
   markAsRead(messages: Message[], profileId: string, messageId: string): Message[] {
     // Fire-and-forget upsert to DB (no await – keep UI instant)

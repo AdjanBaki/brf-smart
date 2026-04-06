@@ -2,7 +2,7 @@ import { create, StoreApi } from 'zustand';
 
 import { TIME_BLOCKS } from '@/constants/bookingRules';
 import { BookingValidationResult, LaundryBooking } from '@/types/laundry';
-import { CreateCaseInput, CaseItem } from '@/types/case';
+import { CreateCaseInput, CaseItem, CaseStatus } from '@/types/case';
 import { InfoPage, Message } from '@/types/message';
 import { UserProfile } from '@/types/profile';
 import { parseDateKey, toDateKey } from '@/utils/date';
@@ -37,6 +37,9 @@ interface AppState {
   cancelLaundry: (bookingId: string) => Promise<void>;
   createCase: (input: CreateCaseInput) => Promise<string | undefined>;
   escalateCase: (caseId: string) => Promise<void>;
+  updateCaseStatus: (caseId: string, status: CaseStatus, comment: string) => Promise<void>;
+  sendMessage: (input: { type: string; title: string; content: string; targetStaircase: string }) => Promise<void>;
+  refreshBookings: () => Promise<void>;
   markMessageAsRead: (messageId: string) => void;
   toggleLaundryReminder: () => Promise<void>;
 }
@@ -255,6 +258,53 @@ export const useAppStore = create<AppState>((set, get) => ({
       }));
     } catch (e) {
       console.warn('escalateCase error:', e);
+    }
+  },
+
+  async updateCaseStatus(caseId, status, comment) {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+
+    try {
+      const updated = await caseService.updateCaseStatus(caseId, status, comment, profile.fullName);
+      set((state) => ({
+        cases: state.cases.map((c) => (c.id === caseId ? updated : c)),
+        lastToast: 'Ärendets status har uppdaterats.',
+      }));
+    } catch (e) {
+      console.warn('updateCaseStatus error:', e);
+    }
+  },
+
+  async sendMessage(input) {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+
+    try {
+      const message = await messageService.sendMessage(profile.tenantId, {
+        type: input.type as import('@/types/message').MessageType,
+        title: input.title,
+        content: input.content,
+        sender: profile.fullName,
+        targetStaircase: input.targetStaircase,
+      });
+      set((state) => ({
+        messages: [message, ...state.messages],
+        lastToast: 'Meddelande skickat.',
+      }));
+    } catch (e) {
+      console.warn('sendMessage error:', e);
+    }
+  },
+
+  async refreshBookings() {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+    try {
+      const bookings = await laundryService.listBookings(profile.tenantId);
+      set({ bookings: [...bookings].sort(byDateAndSlot) });
+    } catch (e) {
+      console.warn('refreshBookings error:', e);
     }
   },
 

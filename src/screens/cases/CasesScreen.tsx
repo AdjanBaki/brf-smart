@@ -19,20 +19,31 @@ export const CasesScreen = () => {
     return null;
   }
 
-  const myCases = cases
-    .filter((item) => item.tenantId == profile.tenantId && item.createdByProfileId == profile.id)
-    .sort((left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime());
+  const isStyrelse = profile.role === 'styrelse' || profile.role === 'forvaltare' || profile.role === 'admin';
+
+  const visibleCases = isStyrelse
+    ? cases
+        .filter((item) => item.tenantId === profile.tenantId)
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    : cases
+        .filter((item) => item.tenantId === profile.tenantId && item.createdByProfileId === profile.id)
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
   return (
     <ScreenContainer>
-      <Text style={{ color: '#5A6B85' }}>AI svarar direkt på vanliga frågor. Du kan alltid eskalera till människa.</Text>
+      {!isStyrelse && (
+        <Text style={{ color: '#5A6B85' }}>AI svarar direkt på vanliga frågor. Du kan alltid eskalera till människa.</Text>
+      )}
       <PrimaryButton title='Skapa nytt ärende' onPress={() => navigation.navigate('NewCase')} />
 
-      <SectionHeader title='Mina ärenden' />
-      {myCases.length == 0 ? (
-        <EmptyState title='Inga ärenden ännu' description='Skapa ett ärende för felanmälan, fråga, störning eller renovering.' />
+      <SectionHeader title={isStyrelse ? 'Alla ärenden i föreningen' : 'Mina ärenden'} />
+      {visibleCases.length === 0 ? (
+        <EmptyState
+          title='Inga ärenden ännu'
+          description={isStyrelse ? 'Inga ärenden har skapats i föreningen.' : 'Skapa ett ärende för felanmälan, fråga, störning eller renovering.'}
+        />
       ) : (
-        myCases.map((caseItem) => (
+        visibleCases.map((caseItem) => (
           <CaseCard
             key={caseItem.id}
             caseItem={caseItem}

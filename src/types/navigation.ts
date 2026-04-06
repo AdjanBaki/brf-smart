@@ -7,6 +7,7 @@ export type RootStackParamList = {
   LaundryRules: undefined;
   MyBookings: undefined;
   InfoPages: undefined;
+  NewMessage: undefined;
 };
 
 export type MainTabParamList = {

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
 import { RouteProp, useRoute } from '@react-navigation/native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -8,14 +9,27 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { StatusBadge } from '@/components/StatusBadge';
 import { caseCategoryLabel, caseRecipientLabel, caseStatusLabel } from '@/constants/labels';
 import { colors, spacing } from '@/constants/theme';
+import { useCurrentProfile } from '@/hooks/useCurrentProfile';
 import { useAppStore } from '@/store/useAppStore';
+import { CaseStatus } from '@/types/case';
 import { RootStackParamList } from '@/types/navigation';
 import { formatDateTime } from '@/utils/date';
 
+const STATUS_OPTIONS: { label: string; value: CaseStatus }[] = [
+  { label: 'Skapad', value: 'skapad' },
+  { label: 'Under behandling', value: 'under_behandling' },
+  { label: 'Klar', value: 'klar' },
+];
+
 export const CaseDetailScreen = () => {
   const route = useRoute<RouteProp<RootStackParamList, 'CaseDetail'>>();
-  const caseItem = useAppStore((state) => state.cases.find((item) => item.id == route.params.caseId));
+  const profile = useCurrentProfile();
+  const caseItem = useAppStore((state) => state.cases.find((item) => item.id === route.params.caseId));
   const escalateCase = useAppStore((state) => state.escalateCase);
+  const updateCaseStatus = useAppStore((state) => state.updateCaseStatus);
+
+  const [comment, setComment] = useState('');
+  const [updating, setUpdating] = useState(false);
 
   if (!caseItem) {
     return (
@@ -25,7 +39,15 @@ export const CaseDetailScreen = () => {
     );
   }
 
-  const canEscalate = caseItem.recipient == 'ai-assistent' && !caseItem.escalatedToHuman;
+  const isStyrelse = profile?.role === 'styrelse' || profile?.role === 'forvaltare' || profile?.role === 'admin';
+  const canEscalate = caseItem.recipient === 'ai-assistent' && !caseItem.escalatedToHuman;
+
+  const handleStatusChange = async (status: CaseStatus) => {
+    setUpdating(true);
+    await updateCaseStatus(caseItem.id, status, comment);
+    setComment('');
+    setUpdating(false);
+  };
 
   return (
     <ScreenContainer>
@@ -34,7 +56,7 @@ export const CaseDetailScreen = () => {
         <Text style={{ color: colors.textSecondary, lineHeight: 20 }}>{caseItem.description}</Text>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <StatusBadge label={caseStatusLabel[caseItem.status]} tone={caseItem.status == 'klar' ? 'success' : 'info'} />
+          <StatusBadge label={caseStatusLabel[caseItem.status]} tone={caseItem.status === 'klar' ? 'success' : 'info'} />
           <StatusBadge label={caseCategoryLabel[caseItem.category]} tone='neutral' />
           <StatusBadge label={caseRecipientLabel[caseItem.recipient]} tone='warning' />
           <StatusBadge label={caseItem.isAnonymous ? 'Anonymt' : 'Offentligt'} tone='neutral' />
@@ -51,13 +73,41 @@ export const CaseDetailScreen = () => {
           {canEscalate ? (
             <PrimaryButton
               title='Skicka vidare till människa'
-              onPress={() => {
-                escalateCase(caseItem.id);
-              }}
+              onPress={() => escalateCase(caseItem.id)}
             />
           ) : null}
         </InfoCard>
       ) : null}
+
+      {isStyrelse && (
+        <InfoCard>
+          <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>Uppdatera status</Text>
+          <TextInput
+            value={comment}
+            onChangeText={setComment}
+            placeholder='Kommentar (valfritt)...'
+            placeholderTextColor={colors.textSecondary}
+            multiline
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: 8,
+              padding: spacing.sm,
+              color: colors.textPrimary,
+              minHeight: 60,
+            }}
+          />
+          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            {STATUS_OPTIONS.filter((opt) => opt.value !== caseItem.status).map((opt) => (
+              <PrimaryButton
+                key={opt.value}
+                title={updating ? '...' : `→ ${opt.label}`}
+                onPress={() => handleStatusChange(opt.value)}
+              />
+            ))}
+          </View>
+        </InfoCard>
+      )}
 
       <InfoCard>
         <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>Historik</Text>

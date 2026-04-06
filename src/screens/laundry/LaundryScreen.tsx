@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 
@@ -24,7 +24,12 @@ export const LaundryScreen = () => {
   const getBookingValidation = useAppStore((state) => state.getBookingValidation);
   const bookLaundry = useAppStore((state) => state.bookLaundry);
   const cancelLaundry = useAppStore((state) => state.cancelLaundry);
+  const refreshBookings = useAppStore((state) => state.refreshBookings);
   const lastToast = useAppStore((state) => state.lastToast);
+
+  useEffect(() => {
+    refreshBookings();
+  }, [refreshBookings]);
 
   if (!profile) {
     return null;
@@ -109,7 +114,7 @@ export const LaundryScreen = () => {
           <BookingCard
             key={slot.timeBlockId}
             title={slot.timeLabel}
-            subtitle={isMine ? 'Bokad av dig' : 'Upptagen av annan lagenhet'}
+            subtitle={isMine ? 'Bokad av dig' : 'Upptagen av annan granne'}
             statusLabel={isMine ? 'Min bokning' : 'Upptagen'}
             statusTone={isMine ? 'info' : 'neutral'}
             actionLabel={isMine ? 'Avboka' : undefined}

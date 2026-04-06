@@ -133,6 +133,38 @@ export const caseService = {
     return toCase(data as DbTicket);
   },
 
+  async updateCaseStatus(caseId: string, status: CaseStatus, comment: string, updaterName: string): Promise<CaseItem> {
+    const nowIso = new Date().toISOString();
+
+    const { data: existing, error: fetchError } = await supabase
+      .from('tickets')
+      .select('timeline')
+      .eq('id', caseId)
+      .single();
+
+    if (fetchError) throw new Error(fetchError.message);
+
+    const updatedTimeline: CaseItem['timeline'] = [
+      {
+        id: makeId('timeline'),
+        title: `Status ändrad till "${status}"`,
+        detail: comment || `Uppdaterat av ${updaterName}`,
+        timestamp: nowIso,
+      },
+      ...(existing.timeline ?? []),
+    ];
+
+    const { data, error } = await supabase
+      .from('tickets')
+      .update({ status, updated_at: nowIso, timeline: updatedTimeline })
+      .eq('id', caseId)
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+    return toCase(data as DbTicket);
+  },
+
   async escalateCase(caseId: string, caseItem: CaseItem): Promise<CaseItem> {
     const nowIso = new Date().toISOString();
     const routedRecipient: CaseRecipient =

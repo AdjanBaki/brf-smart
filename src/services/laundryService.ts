@@ -138,18 +138,14 @@ export const laundryService = {
     );
     if (!target) return bookings;
 
-    const nowIso = new Date().toISOString();
-
     const { error } = await supabase
       .from('bookings')
-      .update({ status: 'avbokad', updated_at: nowIso })
+      .delete()
       .eq('id', bookingId);
 
     if (error) throw new Error(error.message);
 
-    return bookings.map((b) =>
-      b.id === bookingId ? { ...b, status: 'avbokad' as const, updatedAt: nowIso } : b
-    );
+    return bookings.filter((b) => b.id !== bookingId);
   },
 
   // Kept for pure local validation in store (no DB call needed)

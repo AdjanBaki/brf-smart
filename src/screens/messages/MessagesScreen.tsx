@@ -2,6 +2,7 @@ import { NavigationProp, useNavigation } from '@react-navigation/native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { MessageCard } from '@/components/MessageCard';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useCurrentProfile } from '@/hooks/useCurrentProfile';
@@ -17,23 +18,29 @@ export const MessagesScreen = () => {
     return null;
   }
 
+  const isStyrelse = profile.role === 'styrelse' || profile.role === 'forvaltare' || profile.role === 'admin';
+
   const filtered = messages
-    .filter(
-      (message) =>
-        message.tenantId == profile.tenantId &&
-        message.targetStaircase == profile.apartment.staircase
-    )
+    .filter((message) => message.tenantId === profile.tenantId)
+    .filter((message) => isStyrelse || message.targetStaircase === profile.apartment.staircase)
     .sort((left, right) => new Date(right.sentAt).getTime() - new Date(left.sentAt).getTime());
 
   return (
     <ScreenContainer>
       <SectionHeader
-        title='Meddelanden till trapphus'
+        title={isStyrelse ? 'Alla meddelanden' : 'Meddelanden till trapphus'}
         actionLabel='Föreningsinfo'
         onActionPress={() => navigation.navigate('InfoPages')}
       />
 
-      {filtered.length == 0 ? (
+      {isStyrelse && (
+        <PrimaryButton
+          title='Skicka nytt meddelande'
+          onPress={() => navigation.navigate('NewMessage')}
+        />
+      )}
+
+      {filtered.length === 0 ? (
         <EmptyState title='Inga meddelanden' description='Nya utskick från BRF visas här.' />
       ) : (
         filtered.map((message) => (
