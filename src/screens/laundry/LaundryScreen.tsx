@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 
@@ -11,6 +11,7 @@ import { BOOKING_RULES } from '@/constants/bookingRules';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useCurrentProfile } from '@/hooks/useCurrentProfile';
 import { useAppStore } from '@/store/useAppStore';
+import { supabase } from '@/services/supabase';
 import { RootStackParamList } from '@/types/navigation';
 import { buildSlotOverview } from '@/utils/booking';
 import { formatDate, getDateKeysAhead } from '@/utils/date';
@@ -27,8 +28,20 @@ export const LaundryScreen = () => {
   const refreshBookings = useAppStore((state) => state.refreshBookings);
   const lastToast = useAppStore((state) => state.lastToast);
 
+  // Hämta färska bokningar vid mount + prenumerera på realtidsändringar
   useEffect(() => {
     refreshBookings();
+
+    const channel = supabase
+      .channel('bookings-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
+        refreshBookings();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [refreshBookings]);
 
   if (!profile) {
