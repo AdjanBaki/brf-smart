@@ -1,3 +1,4 @@
+import { DEFAULT_MODULES_CONFIG } from '@/types/modules';
 import { UserProfile } from '@/types/profile';
 
 export const mockProfiles: UserProfile[] = [
@@ -23,7 +24,8 @@ export const mockProfiles: UserProfile[] = [
     notificationSettings: {
       laundryReminderEnabled: true,
       messageAlertEnabled: true
-    }
+    },
+    modules: DEFAULT_MODULES_CONFIG
   },
   {
     id: 'profile_erik',
@@ -47,7 +49,8 @@ export const mockProfiles: UserProfile[] = [
     notificationSettings: {
       laundryReminderEnabled: true,
       messageAlertEnabled: true
-    }
+    },
+    modules: DEFAULT_MODULES_CONFIG
   },
   {
     id: 'profile_styrelse',
@@ -71,6 +74,7 @@ export const mockProfiles: UserProfile[] = [
     notificationSettings: {
       laundryReminderEnabled: true,
       messageAlertEnabled: true
-    }
+    },
+    modules: DEFAULT_MODULES_CONFIG
   }
 ];

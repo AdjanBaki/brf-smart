@@ -14,6 +14,7 @@ export const ProfileScreen = () => {
   const profile = useCurrentProfile();
   const signOut = useAppStore((state) => state.signOut);
   const toggleLaundryReminder = useAppStore((state) => state.toggleLaundryReminder);
+  const modules = useAppStore((state) => state.modules);
 
   if (!profile) {
     return null;
@@ -21,7 +22,7 @@ export const ProfileScreen = () => {
 
   return (
     <ScreenContainer>
-      {profile.laundryBlocked ? (
+      {modules.laundry && profile.laundryBlocked ? (
         <NoticeBanner text='Demoindikator: Lägenheten är markerad som spärrad för tvättbokning.' tone='danger' />
       ) : null}
 
@@ -32,26 +33,30 @@ export const ProfileScreen = () => {
         <Text style={styles.meta}>{profile.apartment.streetAddress}</Text>
       </InfoCard>
 
-      <InfoCard>
-        <Text style={styles.sectionTitle}>Inställningar</Text>
-        <View style={styles.row}>
-          <Text style={styles.meta}>Påminnelse för tvättid</Text>
-          <PrimaryButton
-            title={profile.notificationSettings.laundryReminderEnabled ? 'På' : 'Av'}
-            variant='secondary'
-            onPress={toggleLaundryReminder}
-          />
-        </View>
-      </InfoCard>
+      {modules.laundry && (
+        <InfoCard>
+          <Text style={styles.sectionTitle}>Inställningar</Text>
+          <View style={styles.row}>
+            <Text style={styles.meta}>Påminnelse för tvättid</Text>
+            <PrimaryButton
+              title={profile.notificationSettings.laundryReminderEnabled ? 'På' : 'Av'}
+              variant='secondary'
+              onPress={toggleLaundryReminder}
+            />
+          </View>
+        </InfoCard>
+      )}
 
-      <InfoCard>
-        <Text style={styles.sectionTitle}>Bokningsregler (sammanfattning)</Text>
-        <View style={{ gap: spacing.sm }}>
-          {BOOKING_RULE_LINES.map((line) => (
-            <Text key={line} style={styles.meta}>• {line}</Text>
-          ))}
-        </View>
-      </InfoCard>
+      {modules.laundry && (
+        <InfoCard>
+          <Text style={styles.sectionTitle}>Bokningsregler (sammanfattning)</Text>
+          <View style={{ gap: spacing.sm }}>
+            {BOOKING_RULE_LINES.map((line) => (
+              <Text key={line} style={styles.meta}>• {line}</Text>
+            ))}
+          </View>
+        </InfoCard>
+      )}
 
       <InfoCard>
         <Text style={styles.sectionTitle}>Kontakt</Text>

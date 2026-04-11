@@ -4,6 +4,7 @@ import { TIME_BLOCKS } from '@/constants/bookingRules';
 import { BookingValidationResult, LaundryBooking } from '@/types/laundry';
 import { CreateCaseInput, CaseItem, CaseStatus } from '@/types/case';
 import { InfoPage, Message } from '@/types/message';
+import { DEFAULT_MODULES_CONFIG, ModuleId, ModulesConfig } from '@/types/modules';
 import { UserProfile } from '@/types/profile';
 import { parseDateKey, toDateKey } from '@/utils/date';
 
@@ -19,12 +20,15 @@ interface AppState {
   authChecked: boolean;
   activeProfileId: string | null;
   profiles: UserProfile[];
+  modules: ModulesConfig;
   bookings: LaundryBooking[];
   cases: CaseItem[];
   messages: Message[];
   infoPages: InfoPage[];
   selectedLaundryDate: string;
   lastToast?: string;
+
+  isModuleEnabled: (moduleId: ModuleId) => boolean;
 
   getActiveProfile: () => UserProfile | undefined;
   initialize: () => Promise<void>;
@@ -61,26 +65,21 @@ async function loadUserData(set: StoreApi<AppState>['setState']): Promise<void> 
     const profile = await profileService.getActiveProfile();
     console.log('[load] 2 – profil OK:', profile.email);
     const tenantId = profile.tenantId;
+    const mods = profile.modules;
 
-    console.log('[load] 3 – hämtar bokningar...');
-    const bookings = await laundryService.listBookings(tenantId);
-    console.log('[load] 4 – bokningar OK:', bookings.length);
-
-    console.log('[load] 5 – hämtar ärenden...');
-    const cases = await caseService.listCases(tenantId);
-    console.log('[load] 6 – ärenden OK:', cases.length);
-
-    console.log('[load] 7 – hämtar meddelanden...');
-    const messages = await messageService.listMessages(tenantId);
-    console.log('[load] 8 – meddelanden OK:', messages.length);
-
-    console.log('[load] 9 – hämtar infosidor...');
-    const infoPages = await messageService.listInfoPages(tenantId);
-    console.log('[load] 10 – infosidor OK:', infoPages.length);
+    console.log('[load] 3 – hämtar data (moduler:', JSON.stringify(mods), ')...');
+    const [bookings, cases, messages, infoPages] = await Promise.all([
+      mods.laundry ? laundryService.listBookings(tenantId) : Promise.resolve([]),
+      mods.cases ? caseService.listCases(tenantId) : Promise.resolve([]),
+      mods.messages ? messageService.listMessages(tenantId) : Promise.resolve([]),
+      messageService.listInfoPages(tenantId),
+    ]);
+    console.log('[load] 4 – data OK (bokningar:', bookings.length, ', ärenden:', cases.length, ', meddelanden:', messages.length, ')');
 
     set({
       profiles: [profile],
       activeProfileId: profile.id,
+      modules: mods,
       bookings: [...bookings].sort(byDateAndSlot),
       cases,
       messages,
@@ -89,7 +88,7 @@ async function loadUserData(set: StoreApi<AppState>['setState']): Promise<void> 
       loading: false,
       authChecked: true,
     });
-    console.log('[load] 11 – klar, app öppnas');
+    console.log('[load] 5 – klar, app öppnas');
   } catch (e) {
     console.warn('[load] FEL:', e);
     set({ initialized: true, loading: false, authChecked: true });
@@ -102,12 +101,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   authChecked: false,
   activeProfileId: null,
   profiles: [],
+  modules: DEFAULT_MODULES_CONFIG,
   bookings: [],
   cases: [],
   messages: [],
   infoPages: [],
   selectedLaundryDate: toDateKey(new Date()),
   lastToast: undefined,
+
+  isModuleEnabled: (moduleId: ModuleId) => get().modules[moduleId] ?? true,
 
   getActiveProfile: () => {
     const { profiles, activeProfileId } = get();
@@ -123,6 +125,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         set({
           activeProfileId: null,
           profiles: [],
+          modules: DEFAULT_MODULES_CONFIG,
           bookings: [],
           cases: [],
           messages: [],
@@ -163,6 +166,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       activeProfileId: null,
       profiles: [],
+      modules: DEFAULT_MODULES_CONFIG,
       bookings: [],
       cases: [],
       messages: [],

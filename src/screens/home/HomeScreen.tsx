@@ -12,6 +12,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { messageTypeLabel } from '@/constants/labels';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useHomeOverview } from '@/hooks/useHomeOverview';
+import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
 import { formatDate, formatDateTime } from '@/utils/date';
 
@@ -19,18 +20,27 @@ export const HomeScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const tabNavigation = useNavigation<any>();
   const { profile, upcomingBooking, latestMessage, activeCaseCount } = useHomeOverview();
+  const modules = useAppStore((s) => s.modules);
 
   const reminderText = useMemo(() => {
+    if (!modules.laundry) return undefined;
     if (!profile || !upcomingBooking || !profile.notificationSettings.laundryReminderEnabled) {
       return undefined;
     }
 
     return `Påminnelse: Du har tvättid ${formatDate(upcomingBooking.dateKey)} (${upcomingBooking.timeBlockId}).`;
-  }, [profile, upcomingBooking]);
+  }, [profile, upcomingBooking, modules.laundry]);
 
   if (!profile) {
     return null;
   }
+
+  const quickActions = [
+    modules.laundry && { label: 'Boka tvätt', icon: 'water-outline' as const, onPress: () => tabNavigation.navigate('Tvattstuga') },
+    modules.cases && { label: 'Nytt ärende', icon: 'add-circle-outline' as const, onPress: () => navigation.navigate('NewCase') },
+    modules.messages && { label: 'Meddelanden', icon: 'mail-outline' as const, onPress: () => tabNavigation.navigate('Meddelanden') },
+    { label: 'Föreningsinfo', icon: 'information-circle-outline' as const, onPress: () => navigation.navigate('InfoPages') },
+  ].filter(Boolean) as QuickActionProps[];
 
   return (
     <ScreenContainer>
@@ -42,49 +52,57 @@ export const HomeScreen = () => {
       {reminderText ? <NoticeBanner text={reminderText} tone='info' /> : null}
 
       <SectionHeader title='Din översikt' />
-      {upcomingBooking ? (
-        <BookingCard
-          title={`Nästa tvättid: ${formatDate(upcomingBooking.dateKey)}`}
-          subtitle={`Tidsblock ${upcomingBooking.timeBlockId}`}
-          statusLabel='Bokad'
-          statusTone='success'
-          actionLabel='Se alla bokningar'
-          onActionPress={() => navigation.navigate('MyBookings')}
-        />
-      ) : (
-        <EmptyState
-          title='Ingen tvättid bokad'
-          description='Boka en tid i tvättstugan för att få påminnelser och bättre planering.'
-        />
+
+      {modules.laundry && (
+        upcomingBooking ? (
+          <BookingCard
+            title={`Nästa tvättid: ${formatDate(upcomingBooking.dateKey)}`}
+            subtitle={`Tidsblock ${upcomingBooking.timeBlockId}`}
+            statusLabel='Bokad'
+            statusTone='success'
+            actionLabel='Se alla bokningar'
+            onActionPress={() => navigation.navigate('MyBookings')}
+          />
+        ) : (
+          <EmptyState
+            title='Ingen tvättid bokad'
+            description='Boka en tid i tvättstugan för att få påminnelser och bättre planering.'
+          />
+        )
       )}
 
-      <InfoCard>
-        <Text style={styles.cardTitle}>Aktiva ärenden</Text>
-        <Text style={styles.bigNumber}>{activeCaseCount}</Text>
-        <Text style={styles.cardDescription}>Ärenden som inte är markerade som klara.</Text>
-      </InfoCard>
+      {modules.cases && (
+        <InfoCard>
+          <Text style={styles.cardTitle}>Aktiva ärenden</Text>
+          <Text style={styles.bigNumber}>{activeCaseCount}</Text>
+          <Text style={styles.cardDescription}>Ärenden som inte är markerade som klara.</Text>
+        </InfoCard>
+      )}
 
-      <SectionHeader title='Senaste meddelande' />
-      {latestMessage ? (
-        <Pressable onPress={() => navigation.navigate('MessageDetail', { messageId: latestMessage.id })}>
-          <InfoCard>
-            <Text style={styles.cardTitle}>{latestMessage.title}</Text>
-            <Text style={styles.cardDescription}>{latestMessage.body}</Text>
-            <Text style={styles.meta}>
-              {messageTypeLabel[latestMessage.type]} • {formatDateTime(latestMessage.sentAt)}
-            </Text>
-          </InfoCard>
-        </Pressable>
-      ) : (
-        <EmptyState title='Inga meddelanden' description='Nya meddelanden från BRF visas här.' />
+      {modules.messages && (
+        <>
+          <SectionHeader title='Senaste meddelande' />
+          {latestMessage ? (
+            <Pressable onPress={() => navigation.navigate('MessageDetail', { messageId: latestMessage.id })}>
+              <InfoCard>
+                <Text style={styles.cardTitle}>{latestMessage.title}</Text>
+                <Text style={styles.cardDescription}>{latestMessage.body}</Text>
+                <Text style={styles.meta}>
+                  {messageTypeLabel[latestMessage.type]} • {formatDateTime(latestMessage.sentAt)}
+                </Text>
+              </InfoCard>
+            </Pressable>
+          ) : (
+            <EmptyState title='Inga meddelanden' description='Nya meddelanden från BRF visas här.' />
+          )}
+        </>
       )}
 
       <SectionHeader title='Snabbval' />
       <View style={styles.quickGrid}>
-        <QuickAction label='Boka tvätt' icon='water-outline' onPress={() => tabNavigation.navigate('Tvattstuga')} />
-        <QuickAction label='Nytt ärende' icon='add-circle-outline' onPress={() => navigation.navigate('NewCase')} />
-        <QuickAction label='Meddelanden' icon='mail-outline' onPress={() => tabNavigation.navigate('Meddelanden')} />
-        <QuickAction label='Föreningsinfo' icon='information-circle-outline' onPress={() => navigation.navigate('InfoPages')} />
+        {quickActions.map((action) => (
+          <QuickAction key={action.label} label={action.label} icon={action.icon} onPress={action.onPress} />
+        ))}
       </View>
     </ScreenContainer>
   );

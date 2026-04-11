@@ -43,6 +43,7 @@ export const AppNavigator = () => {
   const initialized = useAppStore((s) => s.initialized);
   const loading = useAppStore((s) => s.loading);
   const activeProfileId = useAppStore((s) => s.activeProfileId);
+  const modules = useAppStore((s) => s.modules);
   const initialize = useAppStore((s) => s.initialize);
 
   useEffect(() => {
@@ -65,13 +66,13 @@ export const AppNavigator = () => {
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={MainTabsNavigator} options={{ headerShown: false }} />
-            <Stack.Screen name="MessageDetail" component={MessageDetailScreen} options={{ title: 'Meddelande' }} />
-            <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'Nytt ärende' }} />
-            <Stack.Screen name="CaseDetail" component={CaseDetailScreen} options={{ title: 'Ärendedetalj' }} />
-            <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />
-            <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />
+            {modules.messages && <Stack.Screen name="MessageDetail" component={MessageDetailScreen} options={{ title: 'Meddelande' }} />}
+            {modules.cases && <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'Nytt ärende' }} />}
+            {modules.cases && <Stack.Screen name="CaseDetail" component={CaseDetailScreen} options={{ title: 'Ärendedetalj' }} />}
+            {modules.laundry && <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />}
+            {modules.laundry && <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />}
             <Stack.Screen name="InfoPages" component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
-            <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'Nytt meddelande' }} />
+            {modules.messages && <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'Nytt meddelande' }} />}
           </>
         )}
       </Stack.Navigator>

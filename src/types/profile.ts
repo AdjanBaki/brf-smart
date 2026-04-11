@@ -1,4 +1,5 @@
 import { TenantRef, UserRole } from './common';
+import { ModulesConfig } from './modules';
 
 export interface Apartment {
   id: string;
@@ -23,4 +24,5 @@ export interface UserProfile extends TenantRef {
   laundryBlocked: boolean;
   noShowCount: number;
   notificationSettings: NotificationSettings;
+  modules: ModulesConfig;
 }

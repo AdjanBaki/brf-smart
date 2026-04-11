@@ -1,3 +1,4 @@
+import { DEFAULT_MODULES_CONFIG } from '@/types/modules';
 import { UserProfile } from '@/types/profile';
 import { supabase } from './supabase';
 
@@ -63,6 +64,11 @@ export const profileService = {
         laundryReminderEnabled: user.laundry_reminder_enabled ?? true,
         messageAlertEnabled: user.message_alert_enabled ?? true,
       },
+      modules: {
+        laundry: association.modules?.laundry ?? true,
+        cases: association.modules?.cases ?? true,
+        messages: association.modules?.messages ?? true,
+      },
     };
   },
 
@@ -97,6 +103,7 @@ export const profileService = {
         laundryReminderEnabled: user.laundry_reminder_enabled ?? true,
         messageAlertEnabled: user.message_alert_enabled ?? true,
       },
+      modules: DEFAULT_MODULES_CONFIG,
     }));
   },
 
