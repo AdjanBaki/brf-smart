@@ -8,6 +8,7 @@ export type RootStackParamList = {
   MyBookings: undefined;
   InfoPages: undefined;
   NewMessage: undefined;
+  NewNewsPost: undefined;
 };
 
 export type MainTabParamList = {

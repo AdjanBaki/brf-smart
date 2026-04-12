@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { NavigationProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import { BookingCard } from '@/components/BookingCard';
 import { EmptyState } from '@/components/EmptyState';
 import { InfoCard } from '@/components/InfoCard';
+import { NewsFeedCard } from '@/components/NewsFeedCard';
 import { NoticeBanner } from '@/components/NoticeBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -21,6 +22,16 @@ export const HomeScreen = () => {
   const tabNavigation = useNavigation<any>();
   const { profile, upcomingBooking, latestMessage, activeCaseCount } = useHomeOverview();
   const modules = useAppStore((s) => s.modules);
+  const newsPosts = useAppStore((s) => s.newsPosts);
+  const refreshNewsPosts = useAppStore((s) => s.refreshNewsPosts);
+
+  const isBoard = profile?.role === 'styrelse' || profile?.role === 'forvaltare' || profile?.role === 'admin';
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshNewsPosts();
+    }, [refreshNewsPosts])
+  );
 
   const reminderText = useMemo(() => {
     if (!modules.laundry) return undefined;
@@ -71,12 +82,46 @@ export const HomeScreen = () => {
         )
       )}
 
-      {modules.cases && (
+      {modules.cases && isBoard && (
         <InfoCard>
           <Text style={styles.cardTitle}>Aktiva ärenden</Text>
           <Text style={styles.bigNumber}>{activeCaseCount}</Text>
           <Text style={styles.cardDescription}>Ärenden som inte är markerade som klara.</Text>
         </InfoCard>
+      )}
+
+      {!isBoard && (
+        <>
+          <SectionHeader title="Nyheter" />
+          {newsPosts.length > 0 ? (
+            <View style={styles.feedGap}>
+              {newsPosts.map((post) => (
+                <NewsFeedCard key={post.id} post={post} />
+              ))}
+            </View>
+          ) : (
+            <EmptyState title="Inga nyheter" description="Nyheter från styrelsen visas här." />
+          )}
+        </>
+      )}
+
+      {isBoard && (
+        <>
+          <SectionHeader
+            title="Nyheter"
+            actionLabel="Skapa nyhet"
+            onActionPress={() => navigation.navigate('NewNewsPost')}
+          />
+          {newsPosts.length > 0 ? (
+            <View style={styles.feedGap}>
+              {newsPosts.map((post) => (
+                <NewsFeedCard key={post.id} post={post} />
+              ))}
+            </View>
+          ) : (
+            <EmptyState title="Inga nyheter" description="Publicera nyheter som visas för alla boende." />
+          )}
+        </>
       )}
 
       {modules.messages && (
@@ -151,6 +196,9 @@ const styles = {
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '600'
+  },
+  feedGap: {
+    gap: spacing.md
   },
   quickGrid: {
     flexDirection: 'row',

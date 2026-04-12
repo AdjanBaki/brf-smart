@@ -4,6 +4,7 @@ import { TIME_BLOCKS } from '@/constants/bookingRules';
 import { BookingValidationResult, LaundryBooking } from '@/types/laundry';
 import { CreateCaseInput, CaseItem, CaseStatus } from '@/types/case';
 import { InfoPage, Message } from '@/types/message';
+import { NewsPost } from '@/types/news';
 import { DEFAULT_MODULES_CONFIG, ModuleId, ModulesConfig } from '@/types/modules';
 import { UserProfile } from '@/types/profile';
 import { parseDateKey, toDateKey } from '@/utils/date';
@@ -12,6 +13,7 @@ import { authService } from '@/services/authService';
 import { caseService } from '@/services/caseService';
 import { laundryService } from '@/services/laundryService';
 import { messageService } from '@/services/messageService';
+import { newsService } from '@/services/newsService';
 import { profileService } from '@/services/profileService';
 
 interface AppState {
@@ -24,6 +26,7 @@ interface AppState {
   bookings: LaundryBooking[];
   cases: CaseItem[];
   messages: Message[];
+  newsPosts: NewsPost[];
   infoPages: InfoPage[];
   selectedLaundryDate: string;
   lastToast?: string;
@@ -43,6 +46,8 @@ interface AppState {
   escalateCase: (caseId: string) => Promise<void>;
   updateCaseStatus: (caseId: string, status: CaseStatus, comment: string) => Promise<void>;
   sendMessage: (input: { type: string; title: string; content: string; targetStaircase: string }) => Promise<void>;
+  createNewsPost: (input: { content: string; imageUri: string | null }) => Promise<void>;
+  refreshNewsPosts: () => Promise<void>;
   refreshBookings: () => Promise<void>;
   markMessageAsRead: (messageId: string) => void;
   toggleLaundryReminder: () => Promise<void>;
@@ -68,13 +73,14 @@ async function loadUserData(set: StoreApi<AppState>['setState']): Promise<void> 
     const mods = profile.modules;
 
     console.log('[load] 3 – hämtar data (moduler:', JSON.stringify(mods), ')...');
-    const [bookings, cases, messages, infoPages] = await Promise.all([
+    const [bookings, cases, messages, newsPosts, infoPages] = await Promise.all([
       mods.laundry ? laundryService.listBookings(tenantId) : Promise.resolve([]),
       mods.cases ? caseService.listCases(tenantId) : Promise.resolve([]),
       mods.messages ? messageService.listMessages(tenantId) : Promise.resolve([]),
+      newsService.listNewsPosts(tenantId),
       messageService.listInfoPages(tenantId),
     ]);
-    console.log('[load] 4 – data OK (bokningar:', bookings.length, ', ärenden:', cases.length, ', meddelanden:', messages.length, ')');
+    console.log('[load] 4 – data OK (bokningar:', bookings.length, ', ärenden:', cases.length, ', meddelanden:', messages.length, ', nyheter:', newsPosts.length, ')');
 
     set({
       profiles: [profile],
@@ -83,6 +89,7 @@ async function loadUserData(set: StoreApi<AppState>['setState']): Promise<void> 
       bookings: [...bookings].sort(byDateAndSlot),
       cases,
       messages,
+      newsPosts,
       infoPages,
       initialized: true,
       loading: false,
@@ -105,6 +112,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   bookings: [],
   cases: [],
   messages: [],
+  newsPosts: [],
   infoPages: [],
   selectedLaundryDate: toDateKey(new Date()),
   lastToast: undefined,
@@ -129,6 +137,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           bookings: [],
           cases: [],
           messages: [],
+          newsPosts: [],
           infoPages: [],
           initialized: true,
           loading: false,
@@ -170,6 +179,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       bookings: [],
       cases: [],
       messages: [],
+      newsPosts: [],
       infoPages: [],
       initialized: true,
       loading: false,
@@ -298,6 +308,32 @@ export const useAppStore = create<AppState>((set, get) => ({
       }));
     } catch (e) {
       console.warn('sendMessage error:', e);
+    }
+  },
+
+  async createNewsPost(input) {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+
+    const post = await newsService.createNewsPost(profile.tenantId, {
+      authorName: profile.fullName,
+      content: input.content,
+      imageUri: input.imageUri,
+    });
+    set((state) => ({
+      newsPosts: [post, ...state.newsPosts],
+      lastToast: 'Nyhet publicerad.',
+    }));
+  },
+
+  async refreshNewsPosts() {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+    try {
+      const newsPosts = await newsService.listNewsPosts(profile.tenantId);
+      set({ newsPosts });
+    } catch (e) {
+      console.warn('refreshNewsPosts error:', e);
     }
   },
 
