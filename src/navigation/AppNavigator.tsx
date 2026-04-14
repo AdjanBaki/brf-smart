@@ -10,6 +10,8 @@ import { NewCaseScreen } from '@/screens/cases/NewCaseScreen';
 import { LaundryRulesScreen } from '@/screens/laundry/LaundryRulesScreen';
 import { MyBookingsScreen } from '@/screens/laundry/MyBookingsScreen';
 import { NewNewsPostScreen } from '@/screens/home/NewNewsPostScreen';
+import { NewsDetailScreen } from '@/screens/home/NewsDetailScreen';
+import { NewsListScreen } from '@/screens/home/NewsListScreen';
 import { InfoPagesScreen } from '@/screens/messages/InfoPagesScreen';
 import { MessageDetailScreen } from '@/screens/messages/MessageDetailScreen';
 import { NewMessageScreen } from '@/screens/messages/NewMessageScreen';
@@ -75,6 +77,8 @@ export const AppNavigator = () => {
             <Stack.Screen name="InfoPages" component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
             {modules.messages && <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'Nytt meddelande' }} />}
             <Stack.Screen name="NewNewsPost" component={NewNewsPostScreen} options={{ title: 'Ny nyhet' }} />
+            <Stack.Screen name="NewsList" component={NewsListScreen} options={{ title: 'Nyheter' }} />
+            <Stack.Screen name="NewsDetail" component={NewsDetailScreen} options={{ title: 'Nyhet' }} />
           </>
         )}
       </Stack.Navigator>

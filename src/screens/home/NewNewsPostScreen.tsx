@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -12,12 +12,32 @@ import { RootStackParamList } from '@/types/navigation';
 
 export const NewNewsPostScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'NewNewsPost'>>();
+  const postId = route.params?.postId;
+  const isEditing = !!postId;
+
   const createNewsPost = useAppStore((s) => s.createNewsPost);
+  const updateNewsPost = useAppStore((s) => s.updateNewsPost);
+  const existingPost = useAppStore((s) =>
+    postId ? s.newsPosts.find((p) => p.id === postId) : undefined
+  );
 
   const [content, setContent] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageChanged, setImageChanged] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (existingPost) {
+      setContent(existingPost.content);
+      setImageUri(existingPost.imageUrl);
+    }
+  }, [existingPost]);
+
+  useEffect(() => {
+    navigation.setOptions({ title: isEditing ? 'Redigera nyhet' : 'Ny nyhet' });
+  }, [navigation, isEditing]);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -28,10 +48,16 @@ export const NewNewsPostScreen = () => {
 
     if (!result.canceled && result.assets[0]) {
       setImageUri(result.assets[0].uri);
+      setImageChanged(true);
     }
   };
 
-  const handlePublish = async () => {
+  const removeImage = () => {
+    setImageUri(null);
+    setImageChanged(true);
+  };
+
+  const handleSubmit = async () => {
     if (!content.trim()) {
       setError('Skriv lite text innan du publicerar.');
       return;
@@ -39,11 +65,19 @@ export const NewNewsPostScreen = () => {
     setPublishing(true);
     setError('');
     try {
-      await createNewsPost({ content: content.trim(), imageUri });
+      if (isEditing && postId) {
+        await updateNewsPost(postId, {
+          content: content.trim(),
+          imageUri,
+          imageChanged,
+        });
+      } else {
+        await createNewsPost({ content: content.trim(), imageUri });
+      }
       navigation.goBack();
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : 'Kunde inte publicera. Försök igen.';
-      console.error('[NewNewsPost] createNewsPost failed:', errorMessage, e);
+      console.error('[NewNewsPost] submit failed:', errorMessage, e);
       setError(errorMessage);
       setPublishing(false);
     }
@@ -51,7 +85,7 @@ export const NewNewsPostScreen = () => {
 
   return (
     <ScreenContainer>
-      <Text style={styles.heading}>Ny nyhet</Text>
+      <Text style={styles.heading}>{isEditing ? 'Redigera nyhet' : 'Ny nyhet'}</Text>
 
       <Text style={styles.label}>Text</Text>
       <TextInput
@@ -68,6 +102,7 @@ export const NewNewsPostScreen = () => {
         <View style={styles.imagePreviewWrapper}>
           <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
           <PrimaryButton title="Byt bild" onPress={pickImage} variant="secondary" />
+          <PrimaryButton title="Ta bort bild" onPress={removeImage} variant="danger" />
         </View>
       ) : (
         <PrimaryButton
@@ -83,8 +118,16 @@ export const NewNewsPostScreen = () => {
       <View style={styles.spacer} />
 
       <PrimaryButton
-        title={publishing ? 'Publicerar...' : 'Publicera nyhet'}
-        onPress={handlePublish}
+        title={
+          publishing
+            ? isEditing
+              ? 'Sparar...'
+              : 'Publicerar...'
+            : isEditing
+              ? 'Spara ändringar'
+              : 'Publicera nyhet'
+        }
+        onPress={handleSubmit}
         disabled={publishing}
       />
     </ScreenContainer>

@@ -47,6 +47,8 @@ interface AppState {
   updateCaseStatus: (caseId: string, status: CaseStatus, comment: string) => Promise<void>;
   sendMessage: (input: { type: string; title: string; content: string; targetStaircase: string }) => Promise<void>;
   createNewsPost: (input: { content: string; imageUri: string | null }) => Promise<void>;
+  updateNewsPost: (postId: string, input: { content: string; imageUri: string | null; imageChanged: boolean }) => Promise<void>;
+  deleteNewsPost: (postId: string) => Promise<void>;
   refreshNewsPosts: () => Promise<void>;
   refreshBookings: () => Promise<void>;
   markMessageAsRead: (messageId: string) => void;
@@ -323,6 +325,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({
       newsPosts: [post, ...state.newsPosts],
       lastToast: 'Nyhet publicerad.',
+    }));
+  },
+
+  async updateNewsPost(postId, input) {
+    const profile = get().getActiveProfile();
+    if (!profile) return;
+
+    const updated = await newsService.updateNewsPost(profile.tenantId, postId, input);
+    set((state) => ({
+      newsPosts: state.newsPosts.map((p) => (p.id === postId ? updated : p)),
+      lastToast: 'Nyhet uppdaterad.',
+    }));
+  },
+
+  async deleteNewsPost(postId) {
+    await newsService.deleteNewsPost(postId);
+    set((state) => ({
+      newsPosts: state.newsPosts.filter((p) => p.id !== postId),
+      lastToast: 'Nyhet borttagen.',
     }));
   },
 

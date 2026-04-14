@@ -45,6 +45,13 @@ export const newsService = {
       console.log('[newsService] Image uploaded:', imageUrl);
     }
 
+    const { data: sess } = await supabase.auth.getSession();
+    console.log('[newsService] session user.id:', sess.session?.user?.id);
+    const { data: me } = await supabase.from('users').select('id, auth_id, role, association_id').eq('auth_id', sess.session?.user?.id ?? '').maybeSingle();
+    console.log('[newsService] users row for session:', me);
+    const r1 = await supabase.rpc('current_association_id');
+    const r2 = await supabase.rpc('current_user_role');
+    console.log('[newsService] helpers:', { assoc: r1, role: r2 });
     console.log('[newsService] Creating post:', { tenantId, authorName: input.authorName, contentLength: input.content.length, hasImage: !!imageUrl });
     const { data, error } = await supabase
       .from('news_posts')
@@ -64,6 +71,50 @@ export const newsService = {
     }
     console.log('[newsService] Post created:', data.id);
     return toNewsPost(data as DbNewsPost);
+  },
+
+  async getNewsPost(postId: string): Promise<NewsPost> {
+    const { data, error } = await supabase
+      .from('news_posts')
+      .select('id, association_id, author_name, content, image_url, published_at')
+      .eq('id', postId)
+      .single();
+
+    if (error) throw new Error(error.message);
+    return toNewsPost(data as DbNewsPost);
+  },
+
+  async updateNewsPost(
+    tenantId: string,
+    postId: string,
+    input: { content: string; imageUri: string | null; imageChanged: boolean }
+  ): Promise<NewsPost> {
+    const patch: { content: string; image_url?: string | null } = {
+      content: input.content,
+    };
+
+    if (input.imageChanged) {
+      if (input.imageUri) {
+        patch.image_url = await this.uploadImage(tenantId, input.imageUri);
+      } else {
+        patch.image_url = null;
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('news_posts')
+      .update(patch)
+      .eq('id', postId)
+      .select('id, association_id, author_name, content, image_url, published_at')
+      .single();
+
+    if (error) throw new Error(error.message);
+    return toNewsPost(data as DbNewsPost);
+  },
+
+  async deleteNewsPost(postId: string): Promise<void> {
+    const { error } = await supabase.from('news_posts').delete().eq('id', postId);
+    if (error) throw new Error(error.message);
   },
 
   async uploadImage(tenantId: string, uri: string): Promise<string> {

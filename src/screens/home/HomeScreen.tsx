@@ -90,38 +90,37 @@ export const HomeScreen = () => {
         </InfoCard>
       )}
 
-      {!isBoard && (
-        <>
-          <SectionHeader title="Nyheter" />
-          {newsPosts.length > 0 ? (
-            <View style={styles.feedGap}>
-              {newsPosts.map((post) => (
-                <NewsFeedCard key={post.id} post={post} />
-              ))}
-            </View>
-          ) : (
-            <EmptyState title="Inga nyheter" description="Nyheter från styrelsen visas här." />
-          )}
-        </>
-      )}
-
-      {isBoard && (
-        <>
-          <SectionHeader
-            title="Nyheter"
-            actionLabel="Skapa nyhet"
-            onActionPress={() => navigation.navigate('NewNewsPost')}
+      <SectionHeader
+        title="Senaste nyheten"
+        actionLabel={isBoard ? 'Skapa nyhet' : newsPosts.length > 0 ? 'Se alla' : undefined}
+        onActionPress={
+          isBoard
+            ? () => navigation.navigate('NewNewsPost')
+            : newsPosts.length > 0
+              ? () => navigation.navigate('NewsList')
+              : undefined
+        }
+      />
+      {newsPosts.length > 0 ? (
+        <View style={styles.feedGap}>
+          <NewsFeedCard
+            post={newsPosts[0]}
+            truncated
+            onPress={() => navigation.navigate('NewsDetail', { postId: newsPosts[0].id })}
           />
-          {newsPosts.length > 0 ? (
-            <View style={styles.feedGap}>
-              {newsPosts.map((post) => (
-                <NewsFeedCard key={post.id} post={post} />
-              ))}
-            </View>
-          ) : (
-            <EmptyState title="Inga nyheter" description="Publicera nyheter som visas för alla boende." />
-          )}
-        </>
+          <Pressable onPress={() => navigation.navigate('NewsList')}>
+            <Text style={styles.seeAll}>Se alla nyheter →</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <EmptyState
+          title="Inga nyheter"
+          description={
+            isBoard
+              ? 'Publicera nyheter som visas för alla boende.'
+              : 'Nyheter från styrelsen visas här.'
+          }
+        />
       )}
 
       {modules.messages && (
@@ -198,7 +197,13 @@ const styles = {
     fontWeight: '600'
   },
   feedGap: {
-    gap: spacing.md
+    gap: spacing.sm
+  },
+  seeAll: {
+    color: colors.primary,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: spacing.xs
   },
   quickGrid: {
     flexDirection: 'row',

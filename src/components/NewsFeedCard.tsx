@@ -1,10 +1,13 @@
-import { Image, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/constants/theme';
 import { NewsPost } from '@/types/news';
 
 interface NewsFeedCardProps {
   post: NewsPost;
+  truncated?: boolean;
+  onPress?: () => void;
 }
 
 const formatPublishedDate = (isoString: string): string => {
@@ -18,18 +21,47 @@ const formatPublishedDate = (isoString: string): string => {
   }).format(date);
 };
 
-export const NewsFeedCard = ({ post }: NewsFeedCardProps) => {
-  return (
+export const NewsFeedCard = ({ post, truncated = false, onPress }: NewsFeedCardProps) => {
+  const [overflows, setOverflows] = useState(false);
+
+  const body = (
     <View style={styles.card}>
       <Text style={styles.date}>{formatPublishedDate(post.publishedAt)}</Text>
 
-      <Text style={styles.content}>{post.content}</Text>
+      <Text style={styles.content} numberOfLines={truncated ? 2 : undefined}>
+        {post.content}
+      </Text>
+
+      {truncated ? (
+        <Text
+          style={styles.hiddenMeasure}
+          onTextLayout={(e) => {
+            if (e.nativeEvent.lines.length > 2) setOverflows(true);
+          }}
+        >
+          {post.content}
+        </Text>
+      ) : null}
+
+      {truncated && overflows && onPress ? (
+        <Text style={styles.showMore}>Visa mer</Text>
+      ) : null}
 
       {post.imageUrl ? (
         <Image source={{ uri: post.imageUrl }} style={styles.image} resizeMode="cover" />
       ) : null}
     </View>
   );
+
+  if (onPress) {
+    return (
+      <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        {body}
+      </Pressable>
+    );
+  }
+
+  return body;
 };
 
 const styles = {
@@ -55,6 +87,19 @@ const styles = {
     fontSize: 15,
     lineHeight: 22,
     color: colors.textPrimary,
+  },
+  hiddenMeasure: {
+    position: 'absolute' as const,
+    opacity: 0,
+    fontSize: 15,
+    lineHeight: 22,
+    left: 0,
+    right: 0,
+  },
+  showMore: {
+    fontSize: 14,
+    fontWeight: '600' as const,
+    color: colors.primary,
   },
   image: {
     width: '100%' as const,
