@@ -11,6 +11,8 @@ export type RootStackParamList = {
   NewNewsPost: { postId?: string } | undefined;
   NewsList: undefined;
   NewsDetail: { postId: string };
+  Profile: undefined;
+  Notifications: undefined;
 };
 
 export type MainTabParamList = {
@@ -18,5 +20,4 @@ export type MainTabParamList = {
   Tvattstuga: undefined;
   Arenden: undefined;
   Meddelanden: undefined;
-  Profil: undefined;
 };

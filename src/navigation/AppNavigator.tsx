@@ -5,6 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { colors } from '@/constants/theme';
 import { LoginScreen } from '@/screens/auth/LoginScreen';
+import { ProfileScreen } from '@/screens/profile/ProfileScreen';
+import { NotificationsScreen } from '@/screens/notifications/NotificationsScreen';
 import { CaseDetailScreen } from '@/screens/cases/CaseDetailScreen';
 import { NewCaseScreen } from '@/screens/cases/NewCaseScreen';
 import { LaundryRulesScreen } from '@/screens/laundry/LaundryRulesScreen';
@@ -18,9 +20,25 @@ import { NewMessageScreen } from '@/screens/messages/NewMessageScreen';
 import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
 
+import { AppHeader } from './AppHeader';
 import { MainTabsNavigator } from './MainTabsNavigator';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const STACK_TITLES: Record<string, string> = {
+  MessageDetail: 'Meddelande',
+  NewCase: 'Nytt ärende',
+  CaseDetail: 'Ärendedetalj',
+  LaundryRules: 'Bokningsregler',
+  MyBookings: 'Mina bokningar',
+  InfoPages: 'Föreningsinfo',
+  NewMessage: 'Nytt meddelande',
+  NewNewsPost: 'Ny nyhet',
+  NewsList: 'Nyheter',
+  NewsDetail: 'Nyhet',
+  Profile: 'Profil',
+  Notifications: 'Notifikationer',
+};
 
 const navTheme = {
   ...DefaultTheme,
@@ -58,27 +76,34 @@ export const AppNavigator = () => {
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.textPrimary,
+        screenOptions={({ route, navigation }) => ({
+          header: () => (
+            <AppHeader
+              title={(route.params as any)?.title ?? STACK_TITLES[route.name] ?? route.name}
+              showBack={navigation.canGoBack()}
+              onBackPress={() => navigation.goBack()}
+            />
+          ),
           contentStyle: { backgroundColor: colors.background },
-        }}
+        })}
       >
         {!activeProfileId ? (
           <Stack.Screen name="DemoLogin" component={LoginScreen} options={{ headerShown: false }} />
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={MainTabsNavigator} options={{ headerShown: false }} />
-            {modules.messages && <Stack.Screen name="MessageDetail" component={MessageDetailScreen} options={{ title: 'Meddelande' }} />}
-            {modules.cases && <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'Nytt ärende' }} />}
-            {modules.cases && <Stack.Screen name="CaseDetail" component={CaseDetailScreen} options={{ title: 'Ärendedetalj' }} />}
-            {modules.laundry && <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} options={{ title: 'Bokningsregler' }} />}
-            {modules.laundry && <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ title: 'Mina bokningar' }} />}
-            <Stack.Screen name="InfoPages" component={InfoPagesScreen} options={{ title: 'Föreningsinfo' }} />
-            {modules.messages && <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'Nytt meddelande' }} />}
-            <Stack.Screen name="NewNewsPost" component={NewNewsPostScreen} options={{ title: 'Ny nyhet' }} />
-            <Stack.Screen name="NewsList" component={NewsListScreen} options={{ title: 'Nyheter' }} />
-            <Stack.Screen name="NewsDetail" component={NewsDetailScreen} options={{ title: 'Nyhet' }} />
+            {modules.messages && <Stack.Screen name="MessageDetail" component={MessageDetailScreen} />}
+            {modules.cases && <Stack.Screen name="NewCase" component={NewCaseScreen} />}
+            {modules.cases && <Stack.Screen name="CaseDetail" component={CaseDetailScreen} />}
+            {modules.laundry && <Stack.Screen name="LaundryRules" component={LaundryRulesScreen} />}
+            {modules.laundry && <Stack.Screen name="MyBookings" component={MyBookingsScreen} />}
+            <Stack.Screen name="InfoPages" component={InfoPagesScreen} />
+            {modules.messages && <Stack.Screen name="NewMessage" component={NewMessageScreen} />}
+            <Stack.Screen name="NewNewsPost" component={NewNewsPostScreen} />
+            <Stack.Screen name="NewsList" component={NewsListScreen} />
+            <Stack.Screen name="NewsDetail" component={NewsDetailScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
           </>
         )}
       </Stack.Navigator>

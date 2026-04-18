@@ -7,11 +7,11 @@ import { CasesScreen } from '@/screens/cases/CasesScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { LaundryScreen } from '@/screens/laundry/LaundryScreen';
 import { MessagesScreen } from '@/screens/messages/MessagesScreen';
-import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { useAppStore } from '@/store/useAppStore';
 import { ModuleId } from '@/types/modules';
 import { MainTabParamList } from '@/types/navigation';
 
+import { AppHeader } from './AppHeader';
 import { TabBarIcon } from './TabBarIcon';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -44,16 +44,21 @@ const MODULE_TAB_CONFIG: Record<ModuleId, {
 
 const MODULE_ORDER: ModuleId[] = ['laundry', 'cases', 'messages'];
 
+const TAB_TITLES: Record<keyof MainTabParamList, string> = {
+  Hem: 'Hem',
+  Tvattstuga: 'Tvättstuga',
+  Arenden: 'Ärenden',
+  Meddelanden: 'Meddelanden',
+};
+
 export const MainTabsNavigator = () => {
   const modules = useAppStore((s) => s.modules);
   const enabledModules = MODULE_ORDER.filter((id) => modules[id]);
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: true,
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.textPrimary,
+      screenOptions={({ route }) => ({
+        header: () => <AppHeader title={TAB_TITLES[route.name as keyof MainTabParamList] ?? route.name} />,
         tabBarStyle: {
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
@@ -64,7 +69,7 @@ export const MainTabsNavigator = () => {
           fontSize: 12,
           fontWeight: '600'
         },
-      }}
+      })}
     >
       <Tab.Screen
         name='Hem'
@@ -89,15 +94,6 @@ export const MainTabsNavigator = () => {
           />
         );
       })}
-
-      <Tab.Screen
-        name='Profil'
-        component={ProfileScreen}
-        options={{
-          title: 'Profil',
-          tabBarIcon: ({ focused }) => <TabBarIcon name='person-outline' focused={focused} />,
-        }}
-      />
     </Tab.Navigator>
   );
 };
