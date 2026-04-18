@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,6 +19,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
 import { colors } from '@/constants/theme';
 
+const DEMO_USERS = [
+  { label: 'Fredrik', sub: 'Solglimten · boende', email: 'fredrik@brf.se', password: 'fredrik1' },
+  { label: 'Anna', sub: 'Norrglimten · styrelse', email: 'anna.norr@brf.se', password: 'anna1234' },
+  { label: 'Erik', sub: 'Norrglimten · boende', email: 'erik.norr@brf.se', password: 'erik1234' },
+  { label: 'Lisa', sub: 'Norrglimten · boende', email: 'lisa.norr@brf.se', password: 'lisa1234' },
+  { label: 'Björn', sub: 'Söderglimten · boende', email: 'bjorn.soder@brf.se', password: 'bjorn1234' },
+  { label: 'Carla', sub: 'Västerglimten · boende', email: 'carla.vaster@brf.se', password: 'carla1234' },
+];
+
 const { width, height } = Dimensions.get('window');
 
 export const LoginScreen = () => {
@@ -28,6 +38,16 @@ export const LoginScreen = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showDemo, setShowDemo] = useState(false);
+
+  const handleDemoLogin = async (demoEmail: string, demoPassword: string) => {
+    setError(null);
+    try {
+      await signIn(demoEmail, demoPassword);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Inloggning misslyckades.');
+    }
+  };
 
   const handleSignIn = async () => {
     if (!email.trim() || !password.trim()) {
@@ -122,6 +142,33 @@ export const LoginScreen = () => {
                 )}
               </LinearGradient>
             </Pressable>
+
+            {/* Demo-genvägar */}
+            <Pressable onPress={() => setShowDemo((v) => !v)} style={styles.demoToggle}>
+              <Ionicons name="flash-outline" size={13} color={colors.textSecondary} />
+              <Text style={styles.demoToggleText}>Demo-konton</Text>
+              <Ionicons
+                name={showDemo ? 'chevron-up' : 'chevron-down'}
+                size={13}
+                color={colors.textSecondary}
+              />
+            </Pressable>
+
+            {showDemo && (
+              <View style={styles.demoPanel}>
+                {DEMO_USERS.map((u) => (
+                  <Pressable
+                    key={u.email}
+                    onPress={() => handleDemoLogin(u.email, u.password)}
+                    disabled={loading}
+                    style={({ pressed }) => [styles.demoChip, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.demoChipName}>{u.label}</Text>
+                    <Text style={styles.demoChipSub}>{u.sub}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -146,7 +193,7 @@ const styles = StyleSheet.create({
 
   form: {
     position: 'absolute',
-    bottom: height * 0.12,
+    bottom: height * 0.05,
     width: width * 0.82,
     gap: 12,
   },
@@ -199,4 +246,41 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   pressed: { opacity: 0.88 },
+
+  demoToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 6,
+    opacity: 0.6,
+  },
+  demoToggleText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  demoPanel: {
+    gap: 8,
+  },
+  demoChip: {
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.07)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  demoChipName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  demoChipSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
 });

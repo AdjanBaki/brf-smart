@@ -58,11 +58,16 @@ export const useHomeOverview = () => {
         )
       : [];
 
+    const unreadMessageCount = profile
+      ? visibleMessages.filter((m) => !m.readByProfileIds.includes(profile.id)).length
+      : 0;
+
     return {
       profile,
       upcomingBooking,
       latestMessage: visibleMessages[0],
-      activeCaseCount: myCases.filter((caseItem) => caseItem.status != 'klar').length
+      activeCaseCount: myCases.filter((caseItem) => caseItem.status != 'klar').length,
+      unreadMessageCount,
     };
   }, [activeProfileId, bookings, cases, messages, profiles]);
 };

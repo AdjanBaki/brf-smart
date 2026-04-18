@@ -54,6 +54,18 @@ const TAB_TITLES: Record<keyof MainTabParamList, string> = {
 export const MainTabsNavigator = () => {
   const modules = useAppStore((s) => s.modules);
   const enabledModules = MODULE_ORDER.filter((id) => modules[id]);
+  const messages = useAppStore((s) => s.messages);
+  const activeProfileId = useAppStore((s) => s.activeProfileId);
+  const profiles = useAppStore((s) => s.profiles);
+  const profile = profiles.find((p) => p.id === activeProfileId);
+  const unreadCount = profile
+    ? messages.filter(
+        (m) =>
+          m.tenantId === profile.tenantId &&
+          m.targetStaircase === profile.apartment.staircase &&
+          !m.readByProfileIds.includes(profile.id)
+      ).length
+    : 0;
 
   return (
     <Tab.Navigator
@@ -82,6 +94,7 @@ export const MainTabsNavigator = () => {
 
       {enabledModules.map((moduleId) => {
         const config = MODULE_TAB_CONFIG[moduleId];
+        const badge = moduleId === 'messages' && unreadCount > 0 ? unreadCount : undefined;
         return (
           <Tab.Screen
             key={config.name}
@@ -90,6 +103,8 @@ export const MainTabsNavigator = () => {
             options={{
               title: config.title,
               tabBarIcon: ({ focused }) => <TabBarIcon name={config.icon} focused={focused} />,
+              tabBarBadge: badge,
+              tabBarBadgeStyle: { fontSize: 9, minWidth: 16, height: 16, lineHeight: 16 },
             }}
           />
         );

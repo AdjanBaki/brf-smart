@@ -3,27 +3,28 @@ import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NavigationProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { BookingCard } from '@/components/BookingCard';
 import { EmptyState } from '@/components/EmptyState';
 import { InfoCard } from '@/components/InfoCard';
+import { LaundryBookingCard } from '@/components/LaundryBookingCard';
 import { NewsFeedCard } from '@/components/NewsFeedCard';
 import { NoticeBanner } from '@/components/NoticeBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
-import { messageTypeLabel } from '@/constants/labels';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useHomeOverview } from '@/hooks/useHomeOverview';
 import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
-import { formatDate, formatDateTime } from '@/utils/date';
+import { formatDate } from '@/utils/date';
 
 export const HomeScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const tabNavigation = useNavigation<any>();
-  const { profile, upcomingBooking, latestMessage, activeCaseCount } = useHomeOverview();
+  const { profile, upcomingBooking, activeCaseCount, unreadMessageCount } = useHomeOverview();
   const modules = useAppStore((s) => s.modules);
   const newsPosts = useAppStore((s) => s.newsPosts);
   const refreshNewsPosts = useAppStore((s) => s.refreshNewsPosts);
+  const cancelLaundry = useAppStore((s) => s.cancelLaundry);
+  const toggleLaundryReminder = useAppStore((s) => s.toggleLaundryReminder);
 
   const isBoard = profile?.role === 'styrelse' || profile?.role === 'forvaltare' || profile?.role === 'admin';
 
@@ -49,7 +50,7 @@ export const HomeScreen = () => {
   const quickActions = [
     modules.laundry && { label: 'Boka tvätt', icon: 'water-outline' as const, onPress: () => tabNavigation.navigate('Tvattstuga') },
     modules.cases && { label: 'Nytt ärende', icon: 'add-circle-outline' as const, onPress: () => navigation.navigate('NewCase') },
-    modules.messages && { label: 'Meddelanden', icon: 'mail-outline' as const, onPress: () => tabNavigation.navigate('Meddelanden') },
+    modules.messages && { label: 'Meddelanden', icon: 'mail-outline' as const, badge: unreadMessageCount, onPress: () => tabNavigation.navigate('Meddelanden') },
     { label: 'Föreningsinfo', icon: 'information-circle-outline' as const, onPress: () => navigation.navigate('InfoPages') },
   ].filter(Boolean) as QuickActionProps[];
 
@@ -66,13 +67,15 @@ export const HomeScreen = () => {
 
       {modules.laundry && (
         upcomingBooking ? (
-          <BookingCard
-            title={`Nästa tvättid: ${formatDate(upcomingBooking.dateKey)}`}
-            subtitle={`Tidsblock ${upcomingBooking.timeBlockId}`}
-            statusLabel='Bokad'
-            statusTone='success'
-            actionLabel='Se alla bokningar'
-            onActionPress={() => navigation.navigate('MyBookings')}
+          <LaundryBookingCard
+            dateKey={upcomingBooking.dateKey}
+            timeBlockId={upcomingBooking.timeBlockId}
+            onRemindPress={() => {
+              if (!profile.notificationSettings.laundryReminderEnabled) {
+                toggleLaundryReminder();
+              }
+            }}
+            onCancelPress={() => cancelLaundry(upcomingBooking.id)}
           />
         ) : (
           <EmptyState
@@ -123,25 +126,6 @@ export const HomeScreen = () => {
         />
       )}
 
-      {modules.messages && (
-        <>
-          <SectionHeader title='Senaste meddelande' />
-          {latestMessage ? (
-            <Pressable onPress={() => navigation.navigate('MessageDetail', { messageId: latestMessage.id })}>
-              <InfoCard>
-                <Text style={styles.cardTitle}>{latestMessage.title}</Text>
-                <Text style={styles.cardDescription}>{latestMessage.body}</Text>
-                <Text style={styles.meta}>
-                  {messageTypeLabel[latestMessage.type]} • {formatDateTime(latestMessage.sentAt)}
-                </Text>
-              </InfoCard>
-            </Pressable>
-          ) : (
-            <EmptyState title='Inga meddelanden' description='Nya meddelanden från BRF visas här.' />
-          )}
-        </>
-      )}
-
       <SectionHeader title='Snabbval' />
       <View style={styles.quickGrid}>
         {quickActions.map((action) => (
@@ -155,12 +139,20 @@ export const HomeScreen = () => {
 interface QuickActionProps {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  badge?: number;
   onPress: () => void;
 }
 
-const QuickAction = ({ label, icon, onPress }: QuickActionProps) => (
+const QuickAction = ({ label, icon, badge, onPress }: QuickActionProps) => (
   <Pressable onPress={onPress} style={({ pressed }) => [styles.quickAction, { opacity: pressed ? 0.8 : 1 }]}>
-    <Ionicons name={icon} size={18} color={colors.primary} />
+    <View style={styles.quickIconRow}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      {!!badge && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      )}
+    </View>
     <Text style={styles.quickLabel}>{label}</Text>
   </Pressable>
 );
@@ -222,5 +214,27 @@ const styles = {
   quickLabel: {
     color: colors.textPrimary,
     fontWeight: '600'
+  },
+  quickIconRow: {
+    position: 'relative' as const,
+    alignSelf: 'flex-start'
+  },
+  badge: {
+    position: 'absolute' as const,
+    top: -6,
+    right: -10,
+    backgroundColor: '#E53935',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '700' as const,
+    lineHeight: 14,
   }
 } as const;
