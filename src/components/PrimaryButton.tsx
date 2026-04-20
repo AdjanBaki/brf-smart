@@ -13,21 +13,24 @@ interface PrimaryButtonProps {
   icon?: ReactNode;
 }
 
-const variantStyles: Record<ButtonVariant, { backgroundColor: string; textColor: string; borderColor: string }> = {
+const variantStyles: Record<ButtonVariant, { backgroundColor: string; textColor: string; borderColor: string; borderWidth: number }> = {
   primary: {
     backgroundColor: colors.primary,
     textColor: '#FFFFFF',
-    borderColor: colors.primary
+    borderColor: colors.primary,
+    borderWidth: 0,
   },
   secondary: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
     textColor: colors.textPrimary,
-    borderColor: colors.border
+    borderColor: '#D1D5DB',
+    borderWidth: 1.5,
   },
   danger: {
-    backgroundColor: '#FFEDEE',
+    backgroundColor: colors.dangerSoft,
     textColor: colors.danger,
-    borderColor: '#F6C8CB'
+    borderColor: colors.dangerSoft,
+    borderWidth: 0,
   }
 };
 
@@ -41,10 +44,10 @@ export const PrimaryButton = ({ title, onPress, disabled = false, variant = 'pri
       style={({ pressed }) => ({
         backgroundColor: visual.backgroundColor,
         borderColor: visual.borderColor,
-        borderWidth: 1,
-        paddingVertical: spacing.sm,
-        paddingHorizontal: spacing.md,
-        borderRadius: radius.md,
+        borderWidth: visual.borderWidth,
+        paddingVertical: 12,
+        paddingHorizontal: spacing.lg,
+        borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
@@ -53,7 +56,7 @@ export const PrimaryButton = ({ title, onPress, disabled = false, variant = 'pri
       })}
     >
       {icon}
-      <Text style={{ color: visual.textColor, fontWeight: '700' }}>{title}</Text>
+      <Text style={{ color: visual.textColor, fontWeight: '700', fontSize: 15 }}>{title}</Text>
     </Pressable>
   );
 };

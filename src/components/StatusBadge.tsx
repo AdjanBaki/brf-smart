@@ -15,19 +15,19 @@ const toneStyles: Record<BadgeTone, { backgroundColor: string; color: string }> 
     color: colors.textSecondary
   },
   success: {
-    backgroundColor: '#E7F8F0',
+    backgroundColor: colors.successSoft,
     color: colors.success
   },
   warning: {
-    backgroundColor: '#FFF4DD',
+    backgroundColor: colors.warningSoft,
     color: colors.warning
   },
   danger: {
-    backgroundColor: '#FFE9E9',
+    backgroundColor: colors.dangerSoft,
     color: colors.danger
   },
   info: {
-    backgroundColor: '#E8F2FF',
+    backgroundColor: colors.infoSoft,
     color: colors.info
   }
 };

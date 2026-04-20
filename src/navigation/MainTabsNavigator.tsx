@@ -2,7 +2,6 @@ import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import { colors } from '@/constants/theme';
 import { CasesScreen } from '@/screens/cases/CasesScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { LaundryScreen } from '@/screens/laundry/LaundryScreen';
@@ -12,6 +11,7 @@ import { ModuleId } from '@/types/modules';
 import { MainTabParamList } from '@/types/navigation';
 
 import { AppHeader } from './AppHeader';
+import { FloatingTabBar } from './FloatingTabBar';
 import { TabBarIcon } from './TabBarIcon';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -54,33 +54,18 @@ const TAB_TITLES: Record<keyof MainTabParamList, string> = {
 export const MainTabsNavigator = () => {
   const modules = useAppStore((s) => s.modules);
   const enabledModules = MODULE_ORDER.filter((id) => modules[id]);
-  const messages = useAppStore((s) => s.messages);
-  const activeProfileId = useAppStore((s) => s.activeProfileId);
-  const profiles = useAppStore((s) => s.profiles);
-  const profile = profiles.find((p) => p.id === activeProfileId);
-  const unreadCount = profile
-    ? messages.filter(
-        (m) =>
-          m.tenantId === profile.tenantId &&
-          m.targetStaircase === profile.apartment.staircase &&
-          !m.readByProfileIds.includes(profile.id)
-      ).length
-    : 0;
 
   return (
     <Tab.Navigator
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={({ route }) => ({
-        header: () => <AppHeader title={TAB_TITLES[route.name as keyof MainTabParamList] ?? route.name} />,
-        tabBarStyle: {
-          borderTopColor: colors.border,
-          backgroundColor: colors.surface,
-          height: 64,
-          paddingTop: 6
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600'
-        },
+        header: () => (
+          <AppHeader
+            title={TAB_TITLES[route.name as keyof MainTabParamList] ?? route.name}
+            variant={route.name === 'Hem' ? 'home' : 'stack'}
+          />
+        ),
+        tabBarStyle: { position: 'absolute', borderTopWidth: 0, backgroundColor: 'transparent', elevation: 0 },
       })}
     >
       <Tab.Screen
@@ -94,7 +79,6 @@ export const MainTabsNavigator = () => {
 
       {enabledModules.map((moduleId) => {
         const config = MODULE_TAB_CONFIG[moduleId];
-        const badge = moduleId === 'messages' && unreadCount > 0 ? unreadCount : undefined;
         return (
           <Tab.Screen
             key={config.name}
@@ -103,8 +87,6 @@ export const MainTabsNavigator = () => {
             options={{
               title: config.title,
               tabBarIcon: ({ focused }) => <TabBarIcon name={config.icon} focused={focused} />,
-              tabBarBadge: badge,
-              tabBarBadgeStyle: { fontSize: 9, minWidth: 16, height: 16, lineHeight: 16 },
             }}
           />
         );

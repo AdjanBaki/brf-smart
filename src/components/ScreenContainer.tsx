@@ -1,44 +1,63 @@
 import { ReactNode } from 'react';
 import { ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
-import { colors, spacing } from '@/constants/theme';
+import { colors, gradients, spacing } from '@/constants/theme';
 
 interface ScreenContainerProps {
   children: ReactNode;
   scroll?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  extraBottomPadding?: boolean;
 }
 
-export const ScreenContainer = ({ children, scroll = true, contentContainerStyle }: ScreenContainerProps) => {
+const FLOATING_TAB_SPACE = 96;
+
+export const ScreenContainer = ({
+  children,
+  scroll = true,
+  contentContainerStyle,
+  extraBottomPadding = true
+}: ScreenContainerProps) => {
+  const bottomPad = extraBottomPadding ? FLOATING_TAB_SPACE : spacing.lg;
+
   if (!scroll) {
-    return <View style={[styles.base, contentContainerStyle]}>{children}</View>;
+    return (
+      <LinearGradient colors={gradients.background} style={styles.fill}>
+        <View style={[styles.base, { paddingBottom: bottomPad }, contentContainerStyle]}>{children}</View>
+      </LinearGradient>
+    );
   }
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
+    <LinearGradient colors={gradients.background} style={styles.fill}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }, contentContainerStyle]}
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = {
+  fill: {
+    flex: 1,
+  },
   base: {
     flex: 1,
-    backgroundColor: colors.background,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg
+    paddingTop: spacing.lg,
   },
   scroll: {
     flex: 1,
-    backgroundColor: colors.background
+    backgroundColor: 'transparent',
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    gap: spacing.md
+    paddingTop: spacing.lg,
+    gap: spacing.md,
   }
 } as const;

@@ -13,7 +13,7 @@ export const SectionHeader = ({ title, actionLabel, onActionPress }: SectionHead
     <View style={styles.row}>
       <Text style={styles.title}>{title}</Text>
       {actionLabel && onActionPress ? (
-        <Pressable onPress={onActionPress}>
+        <Pressable onPress={onActionPress} hitSlop={8}>
           <Text style={styles.action}>{actionLabel}</Text>
         </Pressable>
       ) : null}
@@ -26,15 +26,18 @@ const styles = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.xs
+    marginTop: spacing.sm,
+    marginBottom: 2,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.textPrimary
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
   },
   action: {
     color: colors.primary,
-    fontWeight: '600'
+    fontWeight: '600',
+    fontSize: 14,
   }
 } as const;

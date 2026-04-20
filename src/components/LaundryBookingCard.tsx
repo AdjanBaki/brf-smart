@@ -1,9 +1,8 @@
 import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { TIME_BLOCKS } from '@/constants/bookingRules';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, radius, shadows, spacing } from '@/constants/theme';
 import { parseDateKey, toDateKey } from '@/utils/date';
 
 import { PrimaryButton } from './PrimaryButton';
@@ -59,24 +58,24 @@ export const LaundryBookingCard = ({
   const startDate = getStartDate(dateKey, timeBlockId);
   const msUntilStart = startDate.getTime() - Date.now();
   const isSoon = msUntilStart > 0 && msUntilStart <= SOON_THRESHOLD_MS;
+  const isOngoing = msUntilStart <= 0;
   const timeRemaining = formatTimeRemaining(msUntilStart);
 
   return (
     <View style={styles.card}>
-      <LinearGradient
-        colors={['transparent', '#5B9BFF', '#5B9BFF', 'transparent']}
-        locations={[0, 0.15, 0.85, 1]}
-        style={styles.accentLine}
-      />
-
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <View style={styles.iconBubble}>
-            <Ionicons name='time-outline' size={16} color={colors.primary} />
+            <Ionicons name='time-outline' size={18} color={colors.primary} />
           </View>
           <Text style={styles.eyebrow}>TVÄTTID BOKAD</Text>
         </View>
-        {isSoon ? (
+        {isOngoing ? (
+          <View style={styles.ongoingBadge}>
+            <View style={styles.ongoingDot} />
+            <Text style={styles.ongoingText}>PÅGÅR</Text>
+          </View>
+        ) : isSoon ? (
           <View style={styles.soonBadge}>
             <Text style={styles.soonText}>SNART</Text>
           </View>
@@ -110,23 +109,10 @@ const styles = {
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
+    padding: spacing.lg,
     gap: spacing.sm,
     overflow: 'hidden',
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 1,
-  },
-  accentLine: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 3,
+    ...shadows.card,
   },
   headerRow: {
     flexDirection: 'row',
@@ -136,11 +122,11 @@ const styles = {
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs
+    gap: spacing.sm
   },
   iconBubble: {
-    width: 28,
-    height: 28,
+    width: 34,
+    height: 34,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
@@ -150,10 +136,10 @@ const styles = {
     color: colors.primary,
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.8
+    letterSpacing: 1,
   },
   soonBadge: {
-    backgroundColor: '#F4E6C8',
+    backgroundColor: colors.accentSoft,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.pill
@@ -164,10 +150,32 @@ const styles = {
     fontWeight: '800',
     letterSpacing: 0.6
   },
+  ongoingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.successSoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill
+  },
+  ongoingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  ongoingText: {
+    color: colors.success,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6
+  },
   whenText: {
     color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '700'
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   metaRow: {
     flexDirection: 'row',
@@ -181,7 +189,7 @@ const styles = {
     color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.6
+    letterSpacing: 0.8
   },
   metaValue: {
     color: colors.textPrimary,

@@ -5,9 +5,10 @@ interface AppHeaderProps {
   title: string;
   showBack?: boolean;
   onBackPress?: () => void;
+  variant?: 'home' | 'stack';
 }
 
-export const AppHeader = ({ title, showBack, onBackPress }: AppHeaderProps) => {
+export const AppHeader = ({ title, showBack, onBackPress, variant = 'stack' }: AppHeaderProps) => {
   const profileId = useAppStore((s) => s.activeProfileId);
   const messages = useAppStore((s) => s.messages);
 
@@ -21,6 +22,7 @@ export const AppHeader = ({ title, showBack, onBackPress }: AppHeaderProps) => {
       notificationCount={unread}
       showBack={showBack}
       onBackPress={onBackPress}
+      variant={variant}
     />
   );
 };

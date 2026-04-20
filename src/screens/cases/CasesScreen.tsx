@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
+import { colors } from '@/constants/theme';
 import { useCurrentProfile } from '@/hooks/useCurrentProfile';
 import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
@@ -32,7 +33,7 @@ export const CasesScreen = () => {
   return (
     <ScreenContainer>
       {!isStyrelse && (
-        <Text style={{ color: '#5A6B85' }}>AI svarar direkt på vanliga frågor. Du kan alltid eskalera till människa.</Text>
+        <Text style={{ color: colors.textSecondary, lineHeight: 20 }}>AI svarar direkt på vanliga frågor. Du kan alltid eskalera till människa.</Text>
       )}
       <PrimaryButton title='Skapa nytt ärende' onPress={() => navigation.navigate('NewCase')} />
 

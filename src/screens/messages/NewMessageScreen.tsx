@@ -130,7 +130,7 @@ export const NewMessageScreen = () => {
       />
 
       {error ? (
-        <Text style={{ color: colors.error ?? '#E53E3E', marginBottom: spacing.sm }}>{error}</Text>
+        <Text style={{ color: colors.danger, marginBottom: spacing.sm }}>{error}</Text>
       ) : null}
 
       <PrimaryButton title={sending ? 'Skickar...' : 'Skicka meddelande'} onPress={handleSend} />

@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { colors, spacing } from '@/constants/theme';
+import { colors, radius, shadows, spacing } from '@/constants/theme';
 
 interface EmptyStateProps {
   title: string;
@@ -19,12 +19,11 @@ export const EmptyState = ({ title, description }: EmptyStateProps) => {
 const styles = {
   wrapper: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.xs,
-    alignItems: 'center'
+    alignItems: 'center',
+    ...shadows.card,
   },
   title: {
     color: colors.textPrimary,

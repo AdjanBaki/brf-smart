@@ -117,7 +117,7 @@ export const NewCaseScreen = () => {
           <Pressable
             onPress={() => setIsAnonymous((prev) => !prev)}
             style={{
-              backgroundColor: isAnonymous ? colors.primary : '#D3DAE7',
+              backgroundColor: isAnonymous ? colors.primary : colors.border,
               width: 46,
               borderRadius: 999,
               padding: 4,
@@ -151,7 +151,7 @@ const styles = {
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FAFCFF',
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

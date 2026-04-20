@@ -10,7 +10,7 @@ import { NewsFeedCard } from '@/components/NewsFeedCard';
 import { NoticeBanner } from '@/components/NoticeBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, radius, shadows, spacing } from '@/constants/theme';
 import { useHomeOverview } from '@/hooks/useHomeOverview';
 import { useAppStore } from '@/store/useAppStore';
 import { RootStackParamList } from '@/types/navigation';
@@ -56,11 +56,6 @@ export const HomeScreen = () => {
 
   return (
     <ScreenContainer>
-      <InfoCard>
-        <Text style={styles.welcome}>Hej {profile.fullName.split(' ')[0]}</Text>
-        <Text style={styles.subTitle}>{profile.brfName} • Trapphus {profile.apartment.staircase}</Text>
-      </InfoCard>
-
       {reminderText ? <NoticeBanner text={reminderText} tone='info' /> : null}
 
       <SectionHeader title='Din översikt' />
@@ -111,7 +106,7 @@ export const HomeScreen = () => {
             truncated
             onPress={() => navigation.navigate('NewsDetail', { postId: newsPosts[0].id })}
           />
-          <Pressable onPress={() => navigation.navigate('NewsList')}>
+          <Pressable onPress={() => navigation.navigate('NewsList')} hitSlop={8}>
             <Text style={styles.seeAll}>Se alla nyheter →</Text>
           </Pressable>
         </View>
@@ -129,7 +124,7 @@ export const HomeScreen = () => {
       <SectionHeader title='Snabbval' />
       <View style={styles.quickGrid}>
         {quickActions.map((action) => (
-          <QuickAction key={action.label} label={action.label} icon={action.icon} onPress={action.onPress} />
+          <QuickAction key={action.label} label={action.label} icon={action.icon} badge={action.badge} onPress={action.onPress} />
         ))}
       </View>
     </ScreenContainer>
@@ -144,9 +139,11 @@ interface QuickActionProps {
 }
 
 const QuickAction = ({ label, icon, badge, onPress }: QuickActionProps) => (
-  <Pressable onPress={onPress} style={({ pressed }) => [styles.quickAction, { opacity: pressed ? 0.8 : 1 }]}>
-    <View style={styles.quickIconRow}>
-      <Ionicons name={icon} size={18} color={colors.primary} />
+  <Pressable onPress={onPress} style={({ pressed }) => [styles.quickAction, { opacity: pressed ? 0.85 : 1 }]}>
+    <View style={styles.quickIconWrap}>
+      <View style={styles.quickIconBubble}>
+        <Ionicons name={icon} size={20} color={colors.primary} />
+      </View>
       {!!badge && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
@@ -158,16 +155,6 @@ const QuickAction = ({ label, icon, badge, onPress }: QuickActionProps) => (
 );
 
 const styles = {
-  welcome: {
-    color: colors.textPrimary,
-    fontWeight: '800',
-    fontSize: 24
-  },
-  subTitle: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '500'
-  },
   cardTitle: {
     color: colors.textPrimary,
     fontSize: 16,
@@ -182,11 +169,6 @@ const styles = {
     color: colors.primary,
     fontSize: 34,
     fontWeight: '800'
-  },
-  meta: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '600'
   },
   feedGap: {
     gap: spacing.sm
@@ -205,31 +187,41 @@ const styles = {
   quickAction: {
     width: '48%',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.md,
-    gap: spacing.xs
+    gap: spacing.sm,
+    ...shadows.card,
   },
-  quickLabel: {
-    color: colors.textPrimary,
-    fontWeight: '600'
-  },
-  quickIconRow: {
+  quickIconWrap: {
     position: 'relative' as const,
     alignSelf: 'flex-start'
   },
-  badge: {
-    position: 'absolute' as const,
-    top: -6,
-    right: -10,
-    backgroundColor: '#E53935',
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
+  quickIconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+  },
+  quickLabel: {
+    color: colors.textPrimary,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  badge: {
+    position: 'absolute' as const,
+    top: -4,
+    right: -4,
+    backgroundColor: colors.danger,
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 2,
+    borderColor: colors.surface,
   },
   badgeText: {
     color: '#fff',
